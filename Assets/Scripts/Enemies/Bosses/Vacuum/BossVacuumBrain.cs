@@ -8,6 +8,9 @@ namespace VacuumSurvivor
     {
         public enum Phase { Suck, RestAfterSuck, Blow, RestAfterBlow, DashTelegraph, Dash, RestAfterDash }
 
+        internal const float DefaultRestDuration = 1.5f;
+        internal const float DefaultTelegraphDuration = 1f;
+
         public struct Decision
         {
             public Phase Phase;
@@ -27,8 +30,8 @@ namespace VacuumSurvivor
 
         public Phase Current => phase;
 
-        public BossVacuumBrain(float suckDuration = 3f, float restDuration = 1.5f,
-            float telegraphDuration = 1f, float dashDuration = 0.6f)
+        public BossVacuumBrain(float suckDuration = 3f, float restDuration = DefaultRestDuration,
+            float telegraphDuration = DefaultTelegraphDuration, float dashDuration = 0.6f)
         {
             this.suckDuration = suckDuration;
             this.restDuration = restDuration;

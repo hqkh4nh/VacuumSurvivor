@@ -35,6 +35,38 @@ public class WeaponReadabilityTests
         finally { Object.DestroyImmediate(go); }
     }
 
+    [TestCase(0.8f, 1.5f, 0f)]
+    [TestCase(1.5f, 0.8f, 12f)]
+    public void Fast_water_shot_resolves_the_first_surface_on_its_path(float wallX, float enemyX, float damage)
+    {
+        var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Weapons/Droplet.prefab"));
+        var wall = new GameObject("Wall");
+        var enemy = new GameObject("Target");
+        try
+        {
+            wall.transform.position = new Vector2(wallX, 0f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.1f, 1f);
+            enemy.layer = LayerMask.NameToLayer("Enemy");
+            enemy.transform.position = new Vector2(enemyX, 0f);
+            enemy.AddComponent<CircleCollider2D>().radius = 0.1f;
+            var target = enemy.AddComponent<WaterShotTarget>();
+            var shot = go.GetComponent<Projectile>();
+            const System.Reflection.BindingFlags lifecycle = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(Projectile).GetMethod("Awake", lifecycle).Invoke(shot, null);
+            shot.Launch(Vector2.right, 150f, 12f, null);
+            Physics2D.SyncTransforms();
+            typeof(Projectile).GetMethod("FixedUpdate", lifecycle).Invoke(shot, null);
+            Assert.That(target.Damage, Is.EqualTo(damage));
+            Assert.That(go.activeSelf, Is.False);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(wall);
+            Object.DestroyImmediate(enemy);
+        }
+    }
+
     [Test]
     public void Reused_wet_patch_restores_opacity_and_keeps_its_damage_footprint()
     {
@@ -52,4 +84,10 @@ public class WeaponReadabilityTests
         }
         finally { Object.DestroyImmediate(go); }
     }
+}
+
+public class WaterShotTarget : MonoBehaviour, IDamageable
+{
+    public float Damage { get; private set; }
+    public void TakeDamage(float amount) => Damage += amount;
 }

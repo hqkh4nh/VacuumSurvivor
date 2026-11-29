@@ -1240,7 +1240,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: VacuumSurvivor::VacuumSurvivor.ProjectileWeapon
   data: {fileID: 11400000, guid: 8e6aa582dfc05954cae75a6c9d96c974, type: 2}
-  owned: 0
+  owned: 1
   pool: {fileID: 1712683530}
   damage:
   - 12
@@ -1261,7 +1261,7 @@ MonoBehaviour:
   - 7
   - 7.5
   - 8
-  speed: 9
+  speed: 13
   spread: 30
 --- !u!114 &976401579
 MonoBehaviour:
@@ -1526,6 +1526,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 96614b8e4efecf24c9a087135ce33175, type: 2}
   - {fileID: 11400000, guid: 4a2fdd0f331748147a103dd01e7fcdcf, type: 2}
   - {fileID: 11400000, guid: 670f8b6f71d7b524ba988078466428c6, type: 2}
+  - {fileID: 11400000, guid: b68660d866ae49ad9efb6696dd87d505, type: 2}
+  - {fileID: 11400000, guid: 3ef70fb734344eaca70e4d344d6ac713, type: 2}
   panel: {fileID: 2074545945}
 --- !u!4 &1019364743
 Transform:

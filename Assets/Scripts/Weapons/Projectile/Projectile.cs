@@ -1,47 +1,77 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// A pooled water droplet: flies straight, damages the first trash it hits, and returns to its
-    /// pool on hit or after its lifetime. Lives on the Default layer so it still triggers against
-    /// Enemy (GameManager disables Pickup↔Enemy collisions).
-    [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
+    /// Sweeps each flight step against trash and room geometry, then returns to its pool.
+    [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
     public class Projectile : MonoBehaviour
     {
         [SerializeField] float lifetime = 2f;
 
+        static readonly RaycastHit2D[] wallHits = new RaycastHit2D[1];
+        static readonly ContactFilter2D walls = new ContactFilter2D { useLayerMask = true, layerMask = 1 };
+
+        readonly List<RaycastHit2D> hits = new List<RaycastHit2D>(8);
+        ContactFilter2D targets;
+        Rigidbody2D body;
+        CircleCollider2D shape;
         Vector2 velocity;
         float damage;
-        float dieAt;
+        float travelLeft;
         GameObjectPool pool;
         TrailRenderer streak;
 
-        void Awake() => streak = GetComponent<TrailRenderer>();
-
-        public void Launch(Vector2 direction, float speed, float dmg, GameObjectPool owner)
+        void Awake()
         {
-            if (streak != null) streak.Clear();
+            body = GetComponent<Rigidbody2D>();
+            shape = GetComponent<CircleCollider2D>();
+            targets.SetLayerMask(LayerMask.GetMask("Default", "Enemy"));
+            targets.useTriggers = true;
+            streak = GetComponent<TrailRenderer>();
+        }
+
+        public void Launch(Vector2 direction, float speed, float dmg, GameObjectPool owner, float range = float.PositiveInfinity)
+        {
+            body.position = transform.position;
+            body.linearVelocity = Vector2.zero;
             velocity = direction.normalized * speed;
             damage = dmg;
             pool = owner;
-            dieAt = Time.time + lifetime;
-            float a = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0f, 0f, a);
+            travelLeft = Mathf.Min(range, speed * lifetime);
+            body.rotation = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            if (streak != null) streak.Clear();
         }
 
-        void Update()
+        void FixedUpdate()
         {
-            transform.position += (Vector3)(velocity * Time.deltaTime);
-            if (Time.time >= dieAt) Recycle();
+            if (travelLeft <= 0f)
+            {
+                Recycle();
+                return;
+            }
+
+            float distance = Mathf.Min(travelLeft, velocity.magnitude * Time.fixedDeltaTime);
+            Vector2 direction = velocity.normalized;
+            Physics2D.CircleCast(body.position, RoomBounds.RadiusOf(gameObject), direction, targets, hits, distance);
+            foreach (var hit in hits)
+            {
+                if (hit.collider == shape) continue;
+                bool wall = hit.collider.gameObject.layer == 0 && !hit.collider.isTrigger;
+                var target = hit.collider.GetComponent<IDamageable>();
+                if (!wall && target == null) continue;
+                target?.TakeDamage(damage);
+                WorldFeedback.Splash(hit.point, wall ? 0.65f : 0.85f);
+                Recycle();
+                return;
+            }
+
+            travelLeft -= distance;
+            body.MovePosition(body.position + direction * distance);
         }
 
-        void OnTriggerEnter2D(Collider2D other)
-        {
-            var target = other.GetComponent<IDamageable>();
-            if (target == null) return;
-            target.TakeDamage(damage);
-            Recycle();
-        }
+        internal static bool IsObstructed(Vector2 from, Vector2 to) =>
+            Physics2D.Linecast(from, to, walls, wallHits) > 0;
 
         void Recycle()
         {

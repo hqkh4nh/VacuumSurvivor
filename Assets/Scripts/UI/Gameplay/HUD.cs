@@ -14,6 +14,7 @@ namespace VacuumSurvivor
         [SerializeField] Text timerLabel;
         [SerializeField] Text levelLabel;
         [SerializeField] Text weaponLabel;
+        [SerializeField] Text abilityLabel;
         [SerializeField] GameObject bossBar;
         [SerializeField] Image bossFill;
         [SerializeField] Image bossDamageTrail;
@@ -35,8 +36,14 @@ namespace VacuumSurvivor
         string clockRoom;
         int clockSecond = -1;
         bool clockPaused;
+        bool clockBossWarning;
         int batteryNumber = -1;
         bool batteryLow;
+        PlayerController controller;
+        PlayerMagnet magnet;
+        ProjectileWeapon water;
+        Vector3Int abilityTenths = Vector3Int.one * -1;
+        bool magnetActive;
 
         void Awake()
         {
@@ -73,6 +80,9 @@ namespace VacuumSurvivor
         {
             var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
             if (player == null) return;
+            controller = player.GetComponent<PlayerController>();
+            magnet = player.GetComponent<PlayerMagnet>();
+            water = player.GetComponentInChildren<ProjectileWeapon>();
             var stats = player.GetComponent<PlayerStats>();
             if (stats != null)
             {
@@ -88,6 +98,7 @@ namespace VacuumSurvivor
         void Update()
         {
             UpdateClock();
+            UpdateAbilities();
 
             bool low = batteryPercent < 0.3f;
             batteryHit = batteryHit && Time.unscaledTime < batteryHitUntil;
@@ -116,19 +127,40 @@ namespace VacuumSurvivor
             }
         }
 
+        void UpdateAbilities()
+        {
+            if (abilityLabel == null || controller == null || magnet == null || water == null) return;
+
+            bool active = magnet.BoostRemaining > 0f;
+            var tenths = new Vector3Int(
+                Mathf.CeilToInt(water.CooldownRemaining * 10f),
+                Mathf.CeilToInt(controller.DashCooldownRemaining * 10f),
+                Mathf.CeilToInt((active ? magnet.BoostRemaining : magnet.BoostCooldownRemaining) * 10f));
+            if (tenths == abilityTenths && active == magnetActive) return;
+
+            abilityTenths = tenths;
+            magnetActive = active;
+            string boost = active ? $"Đang hút {CooldownText(tenths.z)}" : $"Hút bụi {CooldownText(tenths.z)}";
+            abilityLabel.text = $"Nước {CooldownText(tenths.x)}   ·   [Space] Lướt {CooldownText(tenths.y)}   ·   [E] {boost}";
+        }
+
+        static string CooldownText(int tenths) => tenths == 0 ? "Sẵn sàng" : $"{tenths / 10f:0.0}s";
+
         void UpdateClock()
         {
             var manager = GameManager.Instance;
             if (manager == null) return;
             int second = Mathf.Max(0, (int)manager.Elapsed);
             bool paused = manager.Current == GameManager.State.Paused;
-            if (second == clockSecond && paused == clockPaused && room == clockRoom) return;
+            bool bossWarning = !manager.BossPhase && manager.SliceDuration - manager.Elapsed <= 10f;
+            if (second == clockSecond && paused == clockPaused && bossWarning == clockBossWarning && room == clockRoom) return;
 
             clockSecond = second;
             clockPaused = paused;
+            clockBossWarning = bossWarning;
             clockRoom = room;
-            roomLabel.text = paused ? "TẠM DỪNG" : room.ToUpperInvariant();
-            roomLabel.color = paused ? BatteryColor.Yellow : Mint;
+            roomLabel.text = paused ? "TẠM DỪNG" : bossWarning ? "BOSS SẮP ĐẾN" : room.ToUpperInvariant();
+            roomLabel.color = paused || bossWarning ? BatteryColor.Yellow : Mint;
             timerLabel.text = $"{second / 60:00}:{second % 60:00}";
         }
 

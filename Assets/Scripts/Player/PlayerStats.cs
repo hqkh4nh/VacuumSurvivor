@@ -11,6 +11,7 @@ namespace VacuumSurvivor
         [SerializeField] float invulnerability = 0.4f;
 
         BatteryModel battery;
+        PlayerController controller;
         float lastHitTime = -999f;
 
         public float Battery => battery.Current;
@@ -22,7 +23,11 @@ namespace VacuumSurvivor
         public int Dust => progress.Dust;
         public int DustForNext => progress.DustForNext;
 
-        void Awake() => battery = new BatteryModel(maxBattery);
+        void Awake()
+        {
+            battery = new BatteryModel(maxBattery);
+            controller = GetComponent<PlayerController>();
+        }
 
         void Start()
         {
@@ -38,15 +43,19 @@ namespace VacuumSurvivor
             if (battery.IsDead) Die();
         }
 
-        public void TakeContactDamage(float amount)
+        public void TakeContactDamage(float amount) => TryTakeContactDamage(amount);
+
+        internal bool TryTakeContactDamage(float amount)
         {
-            if (!IsPlaying || Time.time - lastHitTime < invulnerability) return;
+            if (!IsPlaying || (controller != null && controller.IsDashing) ||
+                Time.time - lastHitTime < invulnerability) return false;
             lastHitTime = Time.time;
             battery.Damage(amount);
             GameEvents.RaiseBattery(battery.Current, battery.Max);
             GameEvents.RaisePlayerHurt();
             WorldFeedback.Hit(transform.position, Vector2.up, new Color(1f, 0.64f, 0.55f), 1.25f);
             if (battery.IsDead) Die();
+            return true;
         }
 
         public void Charge(float perSecond)

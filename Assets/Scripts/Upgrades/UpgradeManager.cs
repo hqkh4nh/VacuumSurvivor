@@ -96,6 +96,12 @@ namespace VacuumSurvivor
                 case UpgradeType.PushWeapon:
                     p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Push);
                     break;
+                case UpgradeType.Dash:
+                    p.GetComponent<PlayerController>()?.UpgradeDash(value);
+                    break;
+                case UpgradeType.MagnetBoost:
+                    p.GetComponent<PlayerMagnet>()?.UpgradeBoost(value);
+                    break;
             }
         }
     }

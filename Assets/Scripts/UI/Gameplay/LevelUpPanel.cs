@@ -40,6 +40,7 @@ namespace VacuumSurvivor
             root.SetActive(true);
             PanelEntrance.Play(root);
             Time.timeScale = 0f;
+            buttons[0].Select();
         }
 
         public void Choose(int index)

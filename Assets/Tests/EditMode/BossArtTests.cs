@@ -57,11 +57,19 @@ public class BossArtTests
             Assert.That(spawnedHealth, Is.EqualTo(boss.Data.maxHealth));
             var renderer = go.GetComponent<SpriteRenderer>();
             var sprite = renderer.sprite;
+            Assert.That(renderer.forceRenderingOff, Is.True);
+            var visual = go.transform.Find("Boss Visual").GetComponent<SpriteRenderer>();
+            Assert.That(visual.sprite, Is.SameAs(sprite));
+            Assert.That(visual.GetComponent<Collider2D>(), Is.Null);
             Assert.That(renderer.color, Is.EqualTo(Color.white));
             var warning = boss.GetType().GetMethod("ApplyTelegraph", Private);
             warning.Invoke(boss, new object[] { true });
             Assert.That(renderer.color.r, Is.GreaterThan(renderer.color.g));
             Assert.That(renderer.color.r, Is.GreaterThan(renderer.color.b));
+            boss.GetType().GetMethod("LateUpdate", Private).Invoke(boss, null);
+            Assert.That(visual.color, Is.EqualTo(renderer.color));
+            Assert.That(go.transform.localScale, Is.EqualTo(Vector3.one * 2.5f));
+            Assert.That(go.transform.localRotation, Is.EqualTo(Quaternion.identity));
             warning.Invoke(boss, new object[] { false });
             Assert.That(renderer.color, Is.EqualTo(Color.white));
             boss.TakeDamage(1f);
@@ -76,6 +84,52 @@ public class BossArtTests
             GameEvents.BossSpawned -= onSpawn;
             GameEvents.BossHealthChanged -= onHealth;
             Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void Cat_slap_respects_dash_invulnerability_and_stops_at_a_wall()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/ConMeo.prefab");
+        var cat = Object.Instantiate(prefab, new Vector3(1000f, 1000f), Quaternion.identity).GetComponent<BossCat>();
+        var player = new GameObject("Slap target");
+        var wall = new GameObject("Slap obstruction");
+        try
+        {
+            player.layer = LayerMask.NameToLayer("Player");
+            player.transform.position = new Vector3(1002f, 1000f);
+            var controller = player.AddComponent<PlayerController>();
+            var body = player.GetComponent<Rigidbody2D>();
+            player.AddComponent<CircleCollider2D>().radius = 0.5f;
+            var stats = player.AddComponent<PlayerStats>();
+            typeof(PlayerStats).GetMethod("Awake", Private).Invoke(stats, null);
+            typeof(EnemyBase).GetMethod("Awake", Private).Invoke(cat, null);
+            typeof(EnemyBase).GetField("player", Private).SetValue(cat, player.transform);
+            wall.transform.position = new Vector3(1004f, 1000f);
+            wall.AddComponent<BoxCollider2D>();
+            Physics2D.SyncTransforms();
+
+            var slap = typeof(BossCat).GetMethod("Slap", Private);
+            var dash = typeof(PlayerController).GetProperty("IsDashing").GetSetMethod(true);
+            dash.Invoke(controller, new object[] { true });
+            slap.Invoke(cat, null);
+            Assert.That(stats.Battery, Is.EqualTo(stats.MaxBattery));
+            Assert.That(body.position.x, Is.EqualTo(1002f));
+
+            dash.Invoke(controller, new object[] { false });
+            slap.Invoke(cat, null);
+            Assert.That(stats.Battery, Is.LessThan(stats.MaxBattery));
+            Assert.That(body.position.x, Is.InRange(1002.9f, 1003f));
+
+            var stopped = body.position;
+            slap.Invoke(cat, null);
+            Assert.That(body.position, Is.EqualTo(stopped));
+        }
+        finally
+        {
+            Object.DestroyImmediate(wall);
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(cat.gameObject);
         }
     }
 

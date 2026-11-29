@@ -35,6 +35,8 @@ namespace VacuumSurvivor
 
         void Update()
         {
+            if (Time.deltaTime <= 0f) return;
+
             if (surface != null)
             {
                 var color = surfaceColor;

@@ -23,10 +23,17 @@ namespace VacuumSurvivor
         public Color TelegraphColor { get => telegraphColor; set => telegraphColor = value; }
 
         BossCatBrain brain;
+        readonly RaycastHit2D[] slapObstructions = new RaycastHit2D[1];
+        static readonly ContactFilter2D SlapWalls = new ContactFilter2D { useLayerMask = true, layerMask = 1 };
         Rigidbody2D playerRb;
         Vector2 roamTarget;
         float pauseTimer;
         bool wasTelegraphing;
+        BossPose pose;
+        float slapStarted;
+        float slapReleased;
+        Vector2 slapDirection;
+        float gait;
 
         protected override bool RecycleWhenFar => false;
 
@@ -36,6 +43,10 @@ namespace VacuumSurvivor
             brain = new BossCatBrain(shedInterval, enragedShedInterval, slapCooldown, slapRange, windup);
             pauseTimer = 0f;
             wasTelegraphing = false;
+            slapReleased = float.NegativeInfinity;
+            gait = 0f;
+            pose ??= new BossPose(sr);
+            pose.Apply(Vector2.zero, Vector2.one, 0f);
             PickRoamTarget();
             GameEvents.RaiseBossSpawned(data.maxHealth);
             GameEvents.RaiseBossHealth(health.Current, data.maxHealth);
@@ -49,6 +60,15 @@ namespace VacuumSurvivor
 
             var decision = brain.Tick(dt, dist, hpFraction);
             if (decision.Shed) Shed();
+            if (decision.Telegraphing && !wasTelegraphing)
+                slapStarted = Time.fixedTime;
+            if (decision.Telegraphing && brain.Current == BossCatBrain.Phase.Roaming)
+            {
+                slapReleased = Time.fixedTime;
+                slapDirection = player != null
+                    ? ((Vector2)player.position - rb.position).normalized
+                    : Vector2.down;
+            }
             if (decision.SlapHit) Slap();
             ApplyTelegraph(decision.Telegraphing);
 
@@ -70,6 +90,33 @@ namespace VacuumSurvivor
             rb.linearVelocity = toTarget.normalized * (data.moveSpeed * decision.SpeedMult);
         }
 
+        void LateUpdate()
+        {
+            float sinceSlap = Time.time - slapReleased;
+            if (sinceSlap < 0.24f)
+            {
+                float followThrough = 1f - Mathf.SmoothStep(0f, 1f, sinceSlap / 0.24f);
+                pose.Apply(slapDirection * (0.17f * followThrough),
+                    Vector2.one + new Vector2(-0.08f, 0.12f) * followThrough,
+                    -slapDirection.x * 12f * followThrough);
+                return;
+            }
+
+            if (wasTelegraphing)
+            {
+                float crouch = Mathf.SmoothStep(0f, 1f, (Time.time - slapStarted) / Mathf.Max(windup, Time.fixedDeltaTime));
+                pose.Apply(Vector2.down * (0.06f * crouch), Vector2.one + new Vector2(0.13f, -0.19f) * crouch, 0f);
+                return;
+            }
+
+            float moving = Mathf.Clamp01(rb.linearVelocity.magnitude / Mathf.Max(data.moveSpeed, 0.01f));
+            gait = Mathf.Repeat(gait + Time.deltaTime * Mathf.Lerp(4f, 12f, moving), 2f * Mathf.PI);
+            float bob = Mathf.Sin(gait);
+            pose.Apply(new Vector2(0f, Mathf.Abs(bob) * 0.055f * moving),
+                Vector2.one + new Vector2(-0.02f, 0.03f) * bob,
+                bob * 4f * moving);
+        }
+
         void Shed()
         {
             if (SpawnRequest != null && hairballData != null)
@@ -79,14 +126,18 @@ namespace VacuumSurvivor
         void Slap()
         {
             if (player == null) return;
-            if (playerRb == null) playerRb = player.GetComponent<Rigidbody2D>();
-            Vector2 away = ((Vector2)player.position - rb.position).normalized;
-            // The player's velocity is rewritten every FixedUpdate from input, so a displacement
-            // sticks where an impulse would not.
-            if (playerRb != null) playerRb.position += away * slapKnockback;
-            if (playerRb != null && RoomBounds.Instance != null) RoomBounds.Instance.Constrain(playerRb);
             var stats = player.GetComponent<PlayerStats>();
-            if (stats != null) stats.TakeContactDamage(slapDamage);
+            if (stats == null || !stats.TryTakeContactDamage(slapDamage)) return;
+
+            if (playerRb == null) playerRb = player.GetComponent<Rigidbody2D>();
+            if (playerRb == null) return;
+
+            Vector2 away = (playerRb.position - rb.position).normalized;
+            float distance = slapKnockback;
+            if (playerRb.Cast(away, SlapWalls, slapObstructions, distance) > 0)
+                distance = Mathf.Max(0f, slapObstructions[0].distance - Physics2D.defaultContactOffset);
+            playerRb.position += away * distance;
+            RoomBounds.Instance?.Constrain(playerRb);
         }
 
         void ApplyTelegraph(bool telegraphing)

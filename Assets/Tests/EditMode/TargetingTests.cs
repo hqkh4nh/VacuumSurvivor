@@ -6,6 +6,14 @@ using VacuumSurvivor;
 public class TargetingTests
 {
     [Test]
+    public void Leads_lateral_motion_and_caps_the_prediction()
+    {
+        var offset = new Vector2(6f, 0f);
+        Assert.That(Targeting.Lead(offset, Vector2.zero, 13f), Is.EqualTo(offset));
+        Assert.That(Targeting.Lead(offset, Vector2.up * 4f, 13f), Is.EqualTo(new Vector2(6f, 1.4f)));
+    }
+
+    [Test]
     public void Picks_the_closest_point()
     {
         var points = new List<Vector2> { new Vector2(5f, 0f), new Vector2(1f, 0f), new Vector2(3f, 0f) };

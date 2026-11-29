@@ -36,6 +36,7 @@ namespace VacuumSurvivor
             stats.text = Summary(won);
             root.SetActive(true);
             PanelEntrance.Play(root, 0.28f);
+            root.GetComponentInChildren<Button>()?.Select();
         }
 
         static string Summary(bool won)
