@@ -76,6 +76,8 @@ public class OverlayCanvasTests
             Assert.That(button.onClick.GetPersistentEventCount(), Is.EqualTo(1));
             Assert.That(button.onClick.GetPersistentTarget(0), Is.SameAs(overlay));
             Assert.That(overlay.GetType().GetMethod(button.onClick.GetPersistentMethodName(0)), Is.Not.Null);
+            var call = new SerializedObject(button).FindProperty("m_OnClick.m_PersistentCalls.m_Calls").GetArrayElementAtIndex(0);
+            Assert.That(call.FindPropertyRelative("m_Mode").intValue, Is.EqualTo((int)UnityEngine.Events.PersistentListenerMode.Void));
         }
         var slider = Reference<Slider>(overlay, "volume");
         Assert.That(slider.minValue, Is.Zero);
@@ -114,6 +116,8 @@ public class OverlayCanvasTests
             Call(overlay, "SetVolume", 0.37f);
             Assert.That(AudioListener.volume, Is.EqualTo(0.37f).Within(0.001f));
             Assert.That(PlayerPrefs.GetFloat(key), Is.EqualTo(0.37f).Within(0.001f));
+            Assert.That(Reference<Slider>(overlay, "volume").value, Is.EqualTo(0.37f).Within(0.001f));
+            Assert.That(Reference<Text>(overlay, "volumeValue").text, Is.EqualTo("37%"));
         }
         finally
         {

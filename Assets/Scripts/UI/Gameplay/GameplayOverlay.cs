@@ -13,6 +13,7 @@ namespace VacuumSurvivor
         [SerializeField] RectTransform pauseCard;
         [SerializeField] Button resume;
         [SerializeField] Slider volume;
+        [SerializeField] Text volumeValue;
         [SerializeField] RectTransform marker;
         [SerializeField] RectTransform arrow;
         [SerializeField] Image dockIcon;
@@ -29,7 +30,7 @@ namespace VacuumSurvivor
             pause.SetActive(false);
             marker.gameObject.SetActive(false);
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
-            volume.SetValueWithoutNotify(AudioListener.volume);
+            ShowVolume(AudioListener.volume);
         }
 
         public void Resume()
@@ -41,7 +42,14 @@ namespace VacuumSurvivor
         public void SetVolume(float value)
         {
             AudioListener.volume = Mathf.Clamp01(value);
+            ShowVolume(AudioListener.volume);
             PlayerPrefs.SetFloat(VolumeKey, AudioListener.volume);
+        }
+
+        void ShowVolume(float value)
+        {
+            volume.SetValueWithoutNotify(value);
+            volumeValue.text = $"{Mathf.RoundToInt(value * 100f)}%";
         }
 
         public void ReturnToMenu()
