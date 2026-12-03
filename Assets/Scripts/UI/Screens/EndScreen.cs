@@ -9,8 +9,16 @@ namespace VacuumSurvivor
     public class EndScreen : MonoBehaviour
     {
         [SerializeField] GameObject root;
+        [SerializeField] RectTransform panel;
         [SerializeField] Text message;
-        [SerializeField] Text stats;
+        [SerializeField] Text subtitle;
+        [SerializeField] Text score;
+        [SerializeField] Text durationValue;
+        [SerializeField] Text killsValue;
+        [SerializeField] Text dustValue;
+        [SerializeField] Text levelValue;
+        [SerializeField] Text bonus;
+        [SerializeField] Button playAgain;
 
         void Awake() => root.SetActive(false);
 
@@ -26,27 +34,32 @@ namespace VacuumSurvivor
             GameEvents.Lost -= OnLost;
         }
 
-        void OnWon() => Show("NHÀ SẠCH BONG!\nDọn xong lát này.", new Color(0.29f, 0.87f, 0.5f), true);
-        void OnLost() => Show("Chủ về nhà và thấy\nmột đống bừa bộn.", new Color(0.937f, 0.267f, 0.267f), false);
+        void OnWon() => Show(true);
+        void OnLost() => Show(false);
 
-        void Show(string text, Color color, bool won)
+        void Show(bool won)
         {
-            message.text = text;
-            message.color = color;
-            stats.text = Summary(won);
+            message.text = won ? "NHÀ SẠCH BONG!" : "DỌN DẸP CHƯA XONG";
+            message.color = won ? new Color(1f, 0.95f, 0.79f) : new Color(1f, 0.77f, 0.67f);
+            subtitle.text = won
+                ? "Mọi căn phòng đã sạch. Robot hoàn thành nhiệm vụ!"
+                : "Chủ nhà đã về! Cùng robot thử lại một lượt nữa nhé.";
+
+            var tracker = RunTracker.Instance;
+            var result = tracker != null ? tracker.Last : default;
+            score.text = result.Score(won).ToString("N0");
+            durationValue.text = $"{result.seconds / 60:00}:{result.seconds % 60:00}";
+            killsValue.text = result.kills.ToString("N0");
+            dustValue.text = $"{result.dust * 12:N0} g";
+            levelValue.text = (tracker != null ? tracker.Level : 1).ToString();
+            bonus.text = won
+                ? "Đã bao gồm +5.000 điểm thưởng hoàn thành"
+                : "Mỗi lượt chơi là một cơ hội làm tốt hơn.";
+
             root.SetActive(true);
-            PanelEntrance.Play(root, 0.28f);
-            root.GetComponentInChildren<Button>()?.Select();
-        }
-
-        static string Summary(bool won)
-        {
-            var t = RunTracker.Instance;
-            if (t == null) return "";
-            var s = t.Last;
-            return $"Thời gian: {s.seconds}s    Rác dọn: {s.kills}\n" +
-                   $"Bụi đã nhặt: {s.dust * 12} g    Cấp: {t.Level}\n" +
-                   $"Điểm: {s.Score(won)}";
+            transform.SetAsLastSibling();
+            PanelEntrance.Play(panel.gameObject, 0.28f);
+            playAgain.Select();
         }
 
         public void PlayAgain() => GameManager.Restart();
