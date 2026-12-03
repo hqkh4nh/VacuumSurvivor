@@ -18,6 +18,8 @@ namespace VacuumSurvivor
         public float Radius => baseRadius * RadiusMultiplier + (BoostRemaining > 0f ? bonusRadius : 0f);
         public float BoostRemaining => Mathf.Max(0f, boostUntil - Time.time);
         public float BoostCooldownRemaining => Mathf.Max(0f, boostReadyAt - Time.time);
+        public float BoostCooldown => boostCooldown;
+        public float BoostDuration => boostDuration;
 
         int pickupMask;
         PlayerStats stats;

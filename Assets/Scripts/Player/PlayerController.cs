@@ -18,6 +18,7 @@ namespace VacuumSurvivor
         public Vector2 Facing { get; private set; } = Vector2.down;
         public float MoveSpeed { get => moveSpeed; set => moveSpeed = value; }
         public float DashCooldownRemaining => Mathf.Max(0f, dashReadyAt - Time.time);
+        public float DashCooldown => dashCooldown;
         public bool IsDashing { get; private set; }
 
         Rigidbody2D rb;
