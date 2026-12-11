@@ -17,6 +17,7 @@ namespace VacuumSurvivor
         public float SpeedMultiplier { get; set; } = 1f;
         public Vector2 Facing { get; private set; } = Vector2.down;
         public float MoveSpeed { get => moveSpeed; set => moveSpeed = value; }
+        public float DashCooldownDuration => dashCooldown;
         public float DashCooldownRemaining => Mathf.Max(0f, dashReadyAt - Time.time);
         public bool IsDashing { get; private set; }
 
@@ -73,14 +74,24 @@ namespace VacuumSurvivor
 
             input = ReadMove();
             if (input.sqrMagnitude > 0.01f) Facing = input.normalized;
-            if (Keyboard.current?.spaceKey.wasPressedThisFrame != true ||
-                DashCooldownRemaining > 0f || dashTimeLeft > 0f || Time.time < rootedUntil) return;
+            if (Keyboard.current?.spaceKey.wasPressedThisFrame == true) TryDash();
+        }
+
+        /// Triggers a dash in the current facing direction if ready and not rooted.
+        public bool TryDash()
+        {
+            if (Time.timeScale == 0f ||
+                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing))
+                return false;
+            if (DashCooldownRemaining > 0f || dashTimeLeft > 0f || Time.time < rootedUntil)
+                return false;
 
             dashDirection = Facing;
             dashTimeLeft = dashDuration;
             dashReadyAt = Time.time + dashCooldown;
             nextEchoAt = 0f;
             WorldFeedback.Hit(transform.position, -dashDirection, new Color(0.59f, 0.98f, 0.83f), 1f);
+            return true;
         }
 
         void FixedUpdate()

@@ -11,15 +11,19 @@ namespace VacuumSurvivor
 
         [SerializeField] GameObject pause;
         [SerializeField] RectTransform pauseCard;
-        [SerializeField] Button resume;
-        [SerializeField] Slider volume;
+        [SerializeField] UnityEngine.UI.Button resume;
+        [SerializeField] UnityEngine.UI.Slider volume;
+        [SerializeField] UnityEngine.UI.Text volumeValueText;
+        [SerializeField] UnityEngine.UI.Text pauseSummaryText;
+        [SerializeField] UnityEngine.UI.Button pauseHudButton;
         [SerializeField] RectTransform marker;
         [SerializeField] RectTransform arrow;
-        [SerializeField] Image dockIcon;
+        [SerializeField] UnityEngine.UI.Image dockIcon;
 
         RectTransform hud;
         DockSpawner docks;
         Camera worldCamera;
+        string currentRoom = "Phòng khách";
 
         void Awake()
         {
@@ -30,6 +34,20 @@ namespace VacuumSurvivor
             marker.gameObject.SetActive(false);
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
             volume.SetValueWithoutNotify(AudioListener.volume);
+            UpdateVolumeLabel();
+            // Only bind at runtime if the prefab did not already wire a persistent click listener.
+            if (pauseHudButton != null && pauseHudButton.onClick.GetPersistentEventCount() == 0)
+                pauseHudButton.onClick.AddListener(TogglePause);
+        }
+
+        void OnEnable() => GameEvents.LevelChanged += OnLevelChanged;
+        void OnDisable() => GameEvents.LevelChanged -= OnLevelChanged;
+        void OnLevelChanged(int index, string roomName) => currentRoom = roomName;
+
+        public void TogglePause()
+        {
+            var game = GameManager.Instance;
+            if (game != null) game.TogglePause();
         }
 
         public void Resume()
@@ -38,10 +56,37 @@ namespace VacuumSurvivor
             if (game != null && game.Current == GameManager.State.Paused) game.TogglePause();
         }
 
+        public void RestartRun()
+        {
+            PlayerPrefs.Save();
+            GameManager.Restart();
+        }
+
         public void SetVolume(float value)
         {
             AudioListener.volume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(VolumeKey, AudioListener.volume);
+            if (volume != null) volume.SetValueWithoutNotify(AudioListener.volume);
+            UpdateVolumeLabel();
+        }
+
+        void UpdateVolumeLabel()
+        {
+            if (volumeValueText != null)
+                volumeValueText.text = $"{Mathf.RoundToInt(AudioListener.volume * 100f)}%";
+        }
+
+        void UpdatePauseSummary()
+        {
+            if (pauseSummaryText == null) return;
+            var game = GameManager.Instance;
+            int sec = game != null ? Mathf.Max(0, (int)game.Elapsed) : 0;
+            var stats = game != null && game.Player != null ? game.Player.GetComponent<PlayerStats>() : null;
+            int level = stats != null ? stats.Level : 1;
+            int bat = stats != null && stats.MaxBattery > 0f
+                ? Mathf.CeilToInt(Mathf.Clamp01(stats.Battery / stats.MaxBattery) * 100f)
+                : 100;
+            pauseSummaryText.text = $"{currentRoom}   ·   {sec / 60:00}:{sec % 60:00}   ·   Cấp {level}   ·   Pin {bat}%";
         }
 
         public void ReturnToMenu()
@@ -60,6 +105,7 @@ namespace VacuumSurvivor
                 pause.SetActive(paused);
                 if (paused)
                 {
+                    UpdatePauseSummary();
                     PanelEntrance.Play(pauseCard.gameObject);
                     resume.Select();
                 }
@@ -70,6 +116,13 @@ namespace VacuumSurvivor
                         EventSystem.current.SetSelectedGameObject(null);
                     PlayerPrefs.Save();
                 }
+            }
+
+            if (pauseHudButton != null)
+            {
+                bool showPauseBtn = game != null && game.Current == GameManager.State.Playing;
+                if (pauseHudButton.gameObject.activeSelf != showPauseBtn)
+                    pauseHudButton.gameObject.SetActive(showPauseBtn);
             }
 
             Transform dock = docks != null ? docks.ActiveDock : null;

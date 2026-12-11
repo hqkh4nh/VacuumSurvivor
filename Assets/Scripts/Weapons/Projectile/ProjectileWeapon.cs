@@ -16,6 +16,7 @@ namespace VacuumSurvivor
 
         public GameObjectPool Pool { get => pool; set => pool = value; }
         public override WeaponKind Kind => WeaponKind.Projectile;
+        public float CooldownDuration => ProjectileStats.For(damage, cooldown, shots, range, speed, Level).Cooldown;
         public float CooldownRemaining => Mathf.Max(0f, cooldownLeft);
 
         ContactFilter2D enemies;

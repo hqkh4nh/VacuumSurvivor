@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -28,6 +29,13 @@ namespace VacuumSurvivor
             if (menuButtons.Length > 0) menuButtons[0].Select();
         }
 
+        void Update()
+        {
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            if (instructions != null && instructions.activeSelf) CloseInstructions();
+            else if (highScores != null && highScores.activeSelf) CloseHighScores();
+        }
+
         public void PlayGame()
         {
             Time.timeScale = 1f;
@@ -42,11 +50,19 @@ namespace VacuumSurvivor
         public void ShowHighScores()
         {
             var entries = SaveSystem.Load();
-            var sb = new StringBuilder("ĐIỂM CAO\n\n");
-            if (entries.Count == 0) sb.Append("Chưa có điểm nào.");
+            var sb = new StringBuilder();
+            if (entries.Count == 0)
+            {
+                sb.Append("Chưa có kỷ lục nào.\nHãy bắt đầu ca dọn đêm đầu tiên!");
+            }
             else
+            {
                 for (int i = 0; i < entries.Count; i++)
-                    sb.Append($"{i + 1}. {entries[i].score} điểm · Cấp {entries[i].level} · {entries[i].date}\n");
+                {
+                    if (i > 0) sb.Append('\n');
+                    sb.Append($"#{i + 1}   {entries[i].score:N0} điểm   ·   Cấp {entries[i].level}   ·   {entries[i].date}");
+                }
+            }
             highScoreText.text = sb.ToString();
             OpenPanel(highScores);
         }
@@ -58,7 +74,8 @@ namespace VacuumSurvivor
             foreach (var button in menuButtons) button.interactable = false;
             panel.SetActive(true);
             PanelEntrance.Play(panel);
-            panel.GetComponentInChildren<Button>().Select();
+            var closeButton = panel.GetComponentInChildren<Button>();
+            if (closeButton != null) closeButton.Select();
         }
 
         void ClosePanel(GameObject panel)

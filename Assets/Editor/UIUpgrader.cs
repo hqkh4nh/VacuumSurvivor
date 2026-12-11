@@ -1,0 +1,1160 @@
+#if UNITY_EDITOR
+using System;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace VacuumSurvivor.EditorTools
+{
+    /// Configures imported Soft 2D UI sprites and upgrades HUD, Pause, EndScreen, and MainMenu prefabs
+    /// in-place so existing scene references stay intact.
+    public static class UIUpgrader
+    {
+        static readonly Color TextCream = new Color(0.96f, 0.95f, 0.89f, 1f);
+        static readonly Color TextMint = new Color(0.59f, 0.98f, 0.83f, 1f);
+        static readonly Color TextMuted = new Color(0.70f, 0.83f, 0.82f, 1f);
+        static readonly Color TextDark = new Color(0.05f, 0.14f, 0.16f, 1f);
+        static readonly Color GoldAccent = new Color(0.98f, 0.80f, 0.28f, 1f);
+        static readonly Color InsetBg = new Color(0.04f, 0.11f, 0.14f, 0.90f);
+        static readonly Color ScrimBg = new Color(0.03f, 0.06f, 0.09f, 0.82f);
+        static readonly Color OutlineDark = new Color(0.06f, 0.04f, 0.08f, 0.92f);
+
+        [MenuItem("VacuumSurvivor/Upgrade UI Prefabs")]
+        public static string UpgradeAll()
+        {
+            ConfigureSprites();
+            WireSkillUpgradeIcons();
+            UpgradeHUD();
+            UpgradeEndScreen();
+            UpgradeMainMenu();
+            BootFromMainMenu.Apply();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return "Upgraded UI sprites, UpgradeData icons, HUD, Pause, EndScreen, and MainMenu.";
+        }
+
+        static void ConfigureSprites()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            ConfigureSprite("Assets/Art/Interface/ModalFrame.png", new Vector4(56, 56, 56, 56));
+            ConfigureSprite("Assets/Art/Interface/SkillSlotFrame.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/EquipSlotFrame.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/EmblemWin.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/EmblemLose.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/WhiteSquare.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/LeftGradient.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/SlotGlowRing.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/UpgradeIcons/TurbineLuot.png", Vector4.zero);
+            ConfigureSprite("Assets/Art/Interface/UpgradeIcons/BuongHutBui.png", Vector4.zero);
+
+            string[] icons =
+            {
+                "IconBattery", "IconDust", "IconClock", "IconPause", "IconVolume",
+                "IconTrophy", "IconPlay", "IconRestart", "IconHome", "IconHelp", "IconQuit", "IconKills"
+            };
+            foreach (var name in icons)
+                ConfigureSprite($"Assets/Art/Interface/Icons/{name}.png", Vector4.zero);
+        }
+
+        static void ConfigureSprite(string path, Vector4 border)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new InvalidOperationException("Missing texture: " + path);
+
+            bool changed = false;
+            if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
+            if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
+            if (Mathf.Abs(importer.spritePixelsPerUnit - 100f) > 0.01f) { importer.spritePixelsPerUnit = 100f; changed = true; }
+            if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; changed = true; }
+            if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
+            if (importer.spriteBorder != border) { importer.spriteBorder = border; changed = true; }
+            if (changed) importer.SaveAndReimport();
+        }
+
+        static void WireSkillUpgradeIcons()
+        {
+            AssignUpgradeIcon("Assets/ScriptableObjects/Upgrades/TurbineLuot.asset", "Assets/Art/Interface/UpgradeIcons/TurbineLuot.png");
+            AssignUpgradeIcon("Assets/ScriptableObjects/Upgrades/BuongHutBui.asset", "Assets/Art/Interface/UpgradeIcons/BuongHutBui.png");
+        }
+
+        static void AssignUpgradeIcon(string assetPath, string spritePath)
+        {
+            var upgrade = AssetDatabase.LoadAssetAtPath<UpgradeData>(assetPath);
+            var sprite = LoadSprite(spritePath);
+            if (upgrade == null || sprite == null) return;
+            upgrade.icon = sprite;
+            EditorUtility.SetDirty(upgrade);
+        }
+
+        static void UpgradeHUD()
+        {
+            const string path = "Assets/Prefabs/UI/HUD.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var hud = root.GetComponent<HUD>();
+                var overlay = root.GetComponent<GameplayOverlay>();
+                var font = LoadDefaultFont();
+
+                var modalSprite = LoadSprite("Assets/Art/Interface/ModalFrame.png");
+                var skillFrame = LoadSprite("Assets/Art/Interface/SkillSlotFrame.png");
+                var equipFrame = LoadSprite("Assets/Art/Interface/EquipSlotFrame.png");
+                var playPlate = LoadSprite("Assets/Art/Interface/PlayPlate.png");
+                var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
+                var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
+
+                // 1. Polish StatusPlate with Battery & Dust icons
+                var statusPlate = root.transform.Find("StatusPlate") as RectTransform;
+                if (statusPlate != null)
+                {
+                    statusPlate.anchoredPosition = new Vector2(20f, -18f);
+                    statusPlate.sizeDelta = new Vector2(284f, 118f);
+                }
+
+                var batteryBar = root.transform.Find("BatteryBar") as RectTransform;
+                if (batteryBar != null)
+                {
+                    batteryBar.anchoredPosition = new Vector2(68f, -54f);
+                    batteryBar.sizeDelta = new Vector2(218f, 16f);
+                    var bLabel = batteryBar.Find("BatteryLabel") as RectTransform;
+                    if (bLabel != null)
+                    {
+                        bLabel.anchoredPosition = new Vector2(0f, 14f);
+                        StyleText(bLabel.GetComponent<UnityEngine.UI.Text>(), 17, FontStyle.Bold, TextCream, true);
+                    }
+                }
+
+                var dustBar = root.transform.Find("DustBar") as RectTransform;
+                if (dustBar != null)
+                {
+                    dustBar.anchoredPosition = new Vector2(68f, -110f);
+                    dustBar.sizeDelta = new Vector2(218f, 10f);
+                }
+
+                var levelLabel = root.transform.Find("LevelLabel") as RectTransform;
+                if (levelLabel != null)
+                {
+                    levelLabel.anchorMin = new Vector2(0f, 1f);
+                    levelLabel.anchorMax = new Vector2(0f, 1f);
+                    levelLabel.pivot = new Vector2(0f, 1f);
+                    levelLabel.anchoredPosition = new Vector2(68f, -77f);
+                    levelLabel.sizeDelta = new Vector2(92f, 26f);
+                    StyleText(levelLabel.GetComponent<UnityEngine.UI.Text>(), 16, FontStyle.Bold, TextMint, true);
+                }
+
+                var dustProgress = root.transform.Find("Dust Progress") as RectTransform;
+                if (dustProgress != null)
+                {
+                    dustProgress.anchorMin = new Vector2(0f, 1f);
+                    dustProgress.anchorMax = new Vector2(0f, 1f);
+                    dustProgress.pivot = new Vector2(0f, 1f);
+                    dustProgress.anchoredPosition = new Vector2(158f, -77f);
+                    dustProgress.sizeDelta = new Vector2(128f, 26f);
+                    StyleText(dustProgress.GetComponent<UnityEngine.UI.Text>(), 15, FontStyle.Bold, new Color(0.62f, 0.88f, 1f, 1f), true);
+                }
+
+                RemoveChildIfExists(root.transform, "BatteryHudIcon");
+                var batteryIconImg = CreateIcon(root.transform, "BatteryHudIcon", LoadSprite("Assets/Art/Interface/Icons/IconBattery.png"),
+                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -34f), new Vector2(30f, 36f));
+
+                RemoveChildIfExists(root.transform, "DustHudIcon");
+                CreateIcon(root.transform, "DustHudIcon", LoadSprite("Assets/Art/Interface/Icons/IconDust.png"),
+                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(33f, -82f), new Vector2(28f, 28f));
+
+                // 2. Polish RoomPlate with Clock icon & BossBar alignment
+                var roomPlate = root.transform.Find("RoomPlate") as RectTransform;
+                if (roomPlate != null)
+                {
+                    roomPlate.anchoredPosition = new Vector2(0f, -18f);
+                    roomPlate.sizeDelta = new Vector2(262f, 82f);
+                }
+
+                var roomName = root.transform.Find("Room Name") as RectTransform;
+                if (roomName != null)
+                {
+                    roomName.anchoredPosition = new Vector2(0f, -29f);
+                    StyleText(roomName.GetComponent<UnityEngine.UI.Text>(), 15, FontStyle.Bold, TextMint, true);
+                }
+
+                var timerLabel = root.transform.Find("TimerLabel") as RectTransform;
+                if (timerLabel != null)
+                {
+                    timerLabel.anchoredPosition = new Vector2(14f, -54f);
+                    timerLabel.sizeDelta = new Vector2(160f, 38f);
+                    StyleText(timerLabel.GetComponent<UnityEngine.UI.Text>(), 27, FontStyle.Bold, TextCream, true);
+                }
+
+                RemoveChildIfExists(root.transform, "ClockHudIcon");
+                CreateIcon(root.transform, "ClockHudIcon", LoadSprite("Assets/Art/Interface/Icons/IconClock.png"),
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-58f, -59f), new Vector2(26f, 26f));
+
+                var bossBar = root.transform.Find("BossBar") as RectTransform;
+                if (bossBar != null)
+                    bossBar.anchoredPosition = new Vector2(0f, -110f);
+
+                // Upgrade Dock indicator frame
+                var dockInd = root.transform.Find("Dock indicator");
+                if (dockInd != null)
+                {
+                    var dockBg = dockInd.GetComponent<UnityEngine.UI.Image>();
+                    if (dockBg != null)
+                    {
+                        dockBg.sprite = modalSprite;
+                        dockBg.type = UnityEngine.UI.Image.Type.Sliced;
+                        dockBg.pixelsPerUnitMultiplier = 3.5f;
+                        dockBg.color = Color.white;
+                    }
+                }
+
+                // 3. Hide old cramped WeaponsPlate
+                var oldWeapons = root.transform.Find("WeaponsPlate");
+                if (oldWeapons != null) oldWeapons.gameObject.SetActive(false);
+
+                // 4. Create EquipmentBar (Top-Left below StatusPlate, 6 compact icon slots)
+                RemoveChildIfExists(root.transform, "EquipmentBar");
+                var equipBar = BuildEquipmentBar(root.transform, equipFrame, whiteSprite, font);
+
+                // 5. Create SkillBar (Bottom-Center, 3 Ngọc Rồng Online square slots with Vertical Cooldown Fill)
+                RemoveChildIfExists(root.transform, "SkillBar");
+                var glowRing = LoadSprite("Assets/Art/Interface/SlotGlowRing.png");
+                var (waterSlot, dashSlot, magnetSlot) = BuildSkillBar(root.transform, skillFrame, glowRing, whiteSprite, font);
+
+                // 6. Create Top-Right Pause HUD Button
+                RemoveChildIfExists(root.transform, "PauseHudButton");
+                var pauseHudBtn = BuildPauseHudButton(root.transform, equipFrame, LoadSprite("Assets/Art/Interface/Icons/IconPause.png"), font, overlay);
+
+                // 7. Upgrade Pause Overlay (must stay last sibling so it renders over HUD)
+                var pauseOverlay = root.transform.Find("Pause overlay");
+                if (pauseOverlay != null)
+                {
+                    pauseOverlay.SetAsLastSibling();
+                    UpgradePauseOverlay(pauseOverlay, overlay, modalSprite, playPlate, menuPlate, whiteSprite, font);
+                }
+
+                // Wire serialized HUD fields
+                var hudSo = new SerializedObject(hud);
+                hudSo.FindProperty("batteryIcon").objectReferenceValue = batteryIconImg;
+                hudSo.FindProperty("waterSkillSlot").objectReferenceValue = waterSlot;
+                hudSo.FindProperty("dashSkillSlot").objectReferenceValue = dashSlot;
+                hudSo.FindProperty("magnetSkillSlot").objectReferenceValue = magnetSlot;
+                hudSo.FindProperty("equipmentBar").objectReferenceValue = equipBar;
+                hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+                var ovSo = new SerializedObject(overlay);
+                ovSo.FindProperty("pauseHudButton").objectReferenceValue = pauseHudBtn;
+                ovSo.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        static EquipmentBarView BuildEquipmentBar(Transform parent, Sprite slotFrame, Sprite whiteSprite, Font font)
+        {
+            var barGo = new GameObject("EquipmentBar", typeof(RectTransform), typeof(EquipmentBarView));
+            barGo.transform.SetParent(parent, false);
+            var barRt = (RectTransform)barGo.transform;
+            barRt.anchorMin = new Vector2(0f, 1f);
+            barRt.anchorMax = new Vector2(0f, 1f);
+            barRt.pivot = new Vector2(0f, 1f);
+            barRt.anchoredPosition = new Vector2(22f, -142f);
+            barRt.sizeDelta = new Vector2(326f, 70f);
+
+            var heading = CreateText(barGo.transform, "Heading", "TRANG BỊ", font, 12, FontStyle.Bold, TextMint, TextAnchor.MiddleLeft, true);
+            var hRt = heading.rectTransform;
+            hRt.anchorMin = new Vector2(0f, 1f);
+            hRt.anchorMax = new Vector2(1f, 1f);
+            hRt.pivot = new Vector2(0f, 1f);
+            hRt.anchoredPosition = new Vector2(2f, 0f);
+            hRt.sizeDelta = new Vector2(0f, 18f);
+
+            var rowGo = new GameObject("SlotsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowGo.transform.SetParent(barGo.transform, false);
+            var rowRt = (RectTransform)rowGo.transform;
+            rowRt.anchorMin = new Vector2(0f, 0f);
+            rowRt.anchorMax = new Vector2(1f, 0f);
+            rowRt.pivot = new Vector2(0f, 0f);
+            rowRt.anchoredPosition = Vector2.zero;
+            rowRt.sizeDelta = new Vector2(0f, 50f);
+
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            (WeaponKind kind, string name, string iconPath)[] defs =
+            {
+                (WeaponKind.Suction, "Suction", "Assets/Art/Interface/UpgradeIcons/LucHutCap.png"),
+                (WeaponKind.Projectile, "Projectile", "Assets/Art/Interface/UpgradeIcons/VoiXit.png"),
+                (WeaponKind.Orbit, "Orbit", "Assets/Art/Interface/UpgradeIcons/ChoiQuay.png"),
+                (WeaponKind.Trail, "Trail", "Assets/Art/Interface/UpgradeIcons/VetLau.png"),
+                (WeaponKind.Laser, "Laser", "Assets/Art/Interface/UpgradeIcons/TiaLidar.png"),
+                (WeaponKind.Push, "Push", "Assets/Art/Interface/UpgradeIcons/CoiBaoDong.png"),
+            };
+
+            var view = barGo.GetComponent<EquipmentBarView>();
+            var so = new SerializedObject(view);
+            var slotsProp = so.FindProperty("slots");
+            slotsProp.arraySize = defs.Length;
+
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var def = defs[i];
+                var tile = new GameObject($"EquipSlot_{def.name}", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                tile.transform.SetParent(rowGo.transform, false);
+                var tileRt = (RectTransform)tile.transform;
+                tileRt.sizeDelta = new Vector2(48f, 48f);
+
+                var frameImg = tile.GetComponent<UnityEngine.UI.Image>();
+                frameImg.sprite = slotFrame;
+                frameImg.preserveAspect = true;
+                frameImg.raycastTarget = false;
+
+                var iconImg = CreateIcon(tile.transform, "Icon", LoadSprite(def.iconPath),
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 2f), new Vector2(32f, 32f));
+
+                var badgeGo = new GameObject("LevelBadge", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                badgeGo.transform.SetParent(tile.transform, false);
+                var badgeRt = (RectTransform)badgeGo.transform;
+                badgeRt.anchorMin = new Vector2(1f, 0f);
+                badgeRt.anchorMax = new Vector2(1f, 0f);
+                badgeRt.pivot = new Vector2(1f, 0f);
+                badgeRt.anchoredPosition = new Vector2(-2f, 2f);
+                badgeRt.sizeDelta = new Vector2(28f, 15f);
+                var badgeBg = badgeGo.GetComponent<UnityEngine.UI.Image>();
+                badgeBg.sprite = whiteSprite;
+                badgeBg.color = new Color(0.08f, 0.22f, 0.25f, 0.95f);
+                badgeBg.raycastTarget = false;
+
+                var lvTxt = CreateText(badgeGo.transform, "Text", "Lv1", font, 10, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, false);
+                Stretch(lvTxt.rectTransform, Vector2.zero, Vector2.zero);
+
+                var el = slotsProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("kind").enumValueIndex = (int)def.kind;
+                el.FindPropertyRelative("frameImage").objectReferenceValue = frameImg;
+                el.FindPropertyRelative("iconImage").objectReferenceValue = iconImg;
+                el.FindPropertyRelative("levelBadge").objectReferenceValue = badgeGo;
+                el.FindPropertyRelative("badgeBg").objectReferenceValue = badgeBg;
+                el.FindPropertyRelative("levelText").objectReferenceValue = lvTxt;
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return view;
+        }
+
+        static (SkillSlotView water, SkillSlotView dash, SkillSlotView magnet) BuildSkillBar(
+            Transform parent, Sprite skillFrame, Sprite equipFrame, Sprite whiteSprite, Font font)
+        {
+            var barGo = new GameObject("SkillBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            barGo.transform.SetParent(parent, false);
+            var barRt = (RectTransform)barGo.transform;
+            barRt.anchorMin = new Vector2(0.5f, 0f);
+            barRt.anchorMax = new Vector2(0.5f, 0f);
+            barRt.pivot = new Vector2(0.5f, 0f);
+            barRt.anchoredPosition = new Vector2(0f, 18f);
+            barRt.sizeDelta = new Vector2(290f, 104f);
+
+            var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 16f;
+            hlg.childAlignment = TextAnchor.LowerCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            var water = CreateSkillSlot(barGo.transform, "SkillSlot_Water", "Vòi xịt", "AUTO",
+                LoadSprite("Assets/Art/Interface/UpgradeIcons/VoiXit.png"), skillFrame, equipFrame, whiteSprite, font, clickable: false);
+            var dash = CreateSkillSlot(barGo.transform, "SkillSlot_Dash", "Lướt", "SPACE",
+                LoadSprite("Assets/Art/Interface/UpgradeIcons/TurbineLuot.png"), skillFrame, equipFrame, whiteSprite, font, clickable: true);
+            var magnet = CreateSkillSlot(barGo.transform, "SkillSlot_Magnet", "Hút bụi", "E",
+                LoadSprite("Assets/Art/Interface/UpgradeIcons/BuongHutBui.png"), skillFrame, equipFrame, whiteSprite, font, clickable: true);
+
+            return (water, dash, magnet);
+        }
+
+        static SkillSlotView CreateSkillSlot(
+            Transform parent, string goName, string caption, string keyLabel, Sprite iconSprite,
+            Sprite skillFrame, Sprite borderSprite, Sprite whiteSprite, Font font, bool clickable)
+        {
+            var holder = new GameObject(goName, typeof(RectTransform));
+            holder.transform.SetParent(parent, false);
+            var holderRt = (RectTransform)holder.transform;
+            holderRt.sizeDelta = new Vector2(84f, 102f);
+
+            var slotGo = new GameObject("Slot", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(SkillSlotView));
+            slotGo.transform.SetParent(holder.transform, false);
+            var slotRt = (RectTransform)slotGo.transform;
+            slotRt.anchorMin = new Vector2(0.5f, 1f);
+            slotRt.anchorMax = new Vector2(0.5f, 1f);
+            slotRt.pivot = new Vector2(0.5f, 1f);
+            slotRt.anchoredPosition = Vector2.zero;
+            slotRt.sizeDelta = new Vector2(80f, 80f);
+
+            var frameImg = slotGo.GetComponent<UnityEngine.UI.Image>();
+            frameImg.sprite = skillFrame;
+            frameImg.preserveAspect = true;
+            frameImg.raycastTarget = clickable;
+
+            UnityEngine.UI.Button btn = null;
+            if (clickable)
+            {
+                btn = slotGo.AddComponent<UnityEngine.UI.Button>();
+                btn.targetGraphic = frameImg;
+                btn.navigation = new Navigation { mode = Navigation.Mode.None };
+                slotGo.AddComponent<UIButtonFeedback>();
+            }
+
+            // Inner recessed socket clips the Vertical Cooldown Fill cleanly inside the gold/teal rim.
+            var socketGo = new GameObject("Socket", typeof(RectTransform), typeof(RectMask2D));
+            socketGo.transform.SetParent(slotGo.transform, false);
+            Stretch((RectTransform)socketGo.transform, new Vector2(11f, 11f), new Vector2(-11f, -11f));
+
+            var iconImg = CreateIcon(socketGo.transform, "Icon", iconSprite,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(iconImg.rectTransform, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+
+            var fillGo = new GameObject("CooldownFill", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            fillGo.transform.SetParent(socketGo.transform, false);
+            Stretch((RectTransform)fillGo.transform, Vector2.zero, Vector2.zero);
+            var fillImg = fillGo.GetComponent<UnityEngine.UI.Image>();
+            fillImg.sprite = whiteSprite;
+            fillImg.type = UnityEngine.UI.Image.Type.Filled;
+            fillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Vertical;
+            fillImg.fillOrigin = (int)UnityEngine.UI.Image.OriginVertical.Bottom;
+            fillImg.fillAmount = 0f;
+            fillImg.color = new Color(0.03f, 0.08f, 0.11f, 0.78f);
+            fillImg.raycastTarget = false;
+
+            var timerTxt = CreateText(socketGo.transform, "TimerText", "", font, 22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, true);
+            Stretch(timerTxt.rectTransform, Vector2.zero, Vector2.zero);
+
+            var borderGo = new GameObject("ActiveBorder", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            borderGo.transform.SetParent(slotGo.transform, false);
+            Stretch((RectTransform)borderGo.transform, new Vector2(-3f, -3f), new Vector2(3f, 3f));
+            var borderImg = borderGo.GetComponent<UnityEngine.UI.Image>();
+            borderImg.sprite = borderSprite;
+            borderImg.color = new Color(0.45f, 0.94f, 1f, 0.95f);
+            borderImg.raycastTarget = false;
+            borderImg.enabled = false;
+
+            // Key shortcut badge at bottom-right corner of the square slot
+            var keyBgGo = new GameObject("KeyBadge", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            keyBgGo.transform.SetParent(slotGo.transform, false);
+            var keyRt = (RectTransform)keyBgGo.transform;
+            keyRt.anchorMin = new Vector2(1f, 0f);
+            keyRt.anchorMax = new Vector2(1f, 0f);
+            keyRt.pivot = new Vector2(1f, 0f);
+            keyRt.anchoredPosition = new Vector2(3f, -3f);
+            keyRt.sizeDelta = new Vector2(keyLabel.Length > 2 ? 48f : 24f, 19f);
+            var keyBg = keyBgGo.GetComponent<UnityEngine.UI.Image>();
+            keyBg.sprite = whiteSprite;
+            keyBg.color = clickable ? new Color(0.10f, 0.25f, 0.29f, 0.98f) : new Color(0.14f, 0.20f, 0.24f, 0.94f);
+            keyBg.raycastTarget = false;
+            var keyOutline = keyBgGo.AddComponent<Outline>();
+            keyOutline.effectColor = clickable ? GoldAccent : new Color(0.42f, 0.65f, 0.68f, 0.9f);
+            keyOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var keyTxt = CreateText(keyBgGo.transform, "Text", keyLabel, font, 10, FontStyle.Bold,
+                clickable ? GoldAccent : TextMuted, TextAnchor.MiddleCenter, false);
+            Stretch(keyTxt.rectTransform, Vector2.zero, Vector2.zero);
+
+            // Caption beneath the square slot
+            var capTxt = CreateText(holder.transform, "Caption", caption, font, 13, FontStyle.Bold, TextCream, TextAnchor.MiddleCenter, true);
+            var capRt = capTxt.rectTransform;
+            capRt.anchorMin = new Vector2(0f, 0f);
+            capRt.anchorMax = new Vector2(1f, 0f);
+            capRt.pivot = new Vector2(0.5f, 0f);
+            capRt.anchoredPosition = Vector2.zero;
+            capRt.sizeDelta = new Vector2(0f, 20f);
+
+            var view = slotGo.GetComponent<SkillSlotView>();
+            var so = new SerializedObject(view);
+            so.FindProperty("iconImage").objectReferenceValue = iconImg;
+            so.FindProperty("cooldownFill").objectReferenceValue = fillImg;
+            so.FindProperty("activeBorder").objectReferenceValue = borderImg;
+            so.FindProperty("timerText").objectReferenceValue = timerTxt;
+            so.FindProperty("keyBadgeText").objectReferenceValue = keyTxt;
+            so.FindProperty("triggerButton").objectReferenceValue = btn;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return view;
+        }
+
+        static UnityEngine.UI.Button BuildPauseHudButton(
+            Transform parent, Sprite frameSprite, Sprite pauseIcon, Font font, GameplayOverlay overlay)
+        {
+            var go = new GameObject("PauseHudButton", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UIButtonFeedback));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-20f, -18f);
+            rt.sizeDelta = new Vector2(54f, 54f);
+
+            var bg = go.GetComponent<UnityEngine.UI.Image>();
+            bg.sprite = frameSprite;
+            bg.preserveAspect = true;
+            bg.raycastTarget = true;
+
+            var btn = go.GetComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = bg;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            UnityEventTools.AddPersistentListener(btn.onClick, overlay.TogglePause);
+
+            CreateIcon(go.transform, "Icon", pauseIcon,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 3f), new Vector2(24f, 24f));
+
+            var esc = CreateText(go.transform, "EscHint", "ESC", font, 10, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, true);
+            var escRt = esc.rectTransform;
+            escRt.anchorMin = new Vector2(0.5f, 0f);
+            escRt.anchorMax = new Vector2(0.5f, 0f);
+            escRt.pivot = new Vector2(0.5f, 0f);
+            escRt.anchoredPosition = new Vector2(0f, 4f);
+            escRt.sizeDelta = new Vector2(40f, 14f);
+
+            return btn;
+        }
+
+        static void UpgradePauseOverlay(
+            Transform pauseOverlay, GameplayOverlay overlay, Sprite modalSprite,
+            Sprite playPlate, Sprite menuPlate, Sprite whiteSprite, Font font)
+        {
+            var scrim = pauseOverlay.GetComponent<UnityEngine.UI.Image>();
+            if (scrim != null) scrim.color = ScrimBg;
+
+            var oldCard = pauseOverlay.Find("Pause card");
+            if (oldCard != null) UnityEngine.Object.DestroyImmediate(oldCard.gameObject);
+
+            var cardGo = new GameObject("Pause card", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            cardGo.transform.SetParent(pauseOverlay, false);
+            var cardRt = (RectTransform)cardGo.transform;
+            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = Vector2.zero;
+            cardRt.sizeDelta = new Vector2(468f, 434f);
+
+            var cardImg = cardGo.GetComponent<UnityEngine.UI.Image>();
+            cardImg.sprite = modalSprite;
+            cardImg.type = UnityEngine.UI.Image.Type.Sliced;
+            cardImg.pixelsPerUnitMultiplier = 2.0f;
+            cardImg.color = Color.white;
+
+            // Header with IconPause + Title
+            CreateIcon(cardGo.transform, "PauseIcon", LoadSprite("Assets/Art/Interface/Icons/IconPause.png"),
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-104f, -34f), new Vector2(34f, 34f));
+
+            var title = CreateText(cardGo.transform, "Title", "TẠM DỪNG", font, 30, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, true);
+            var tRt = title.rectTransform;
+            tRt.anchorMin = new Vector2(0.5f, 1f);
+            tRt.anchorMax = new Vector2(0.5f, 1f);
+            tRt.pivot = new Vector2(0.5f, 1f);
+            tRt.anchoredPosition = new Vector2(14f, -32f);
+            tRt.sizeDelta = new Vector2(220f, 40f);
+
+            CreateDivider(cardGo.transform, "Divider", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(360f, 2f), new Color(0.59f, 0.98f, 0.83f, 0.32f));
+
+            // Run summary pill
+            var sumBg = CreateBox(cardGo.transform, "SummaryPill", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(376f, 36f), InsetBg);
+            var sumTxt = CreateText(sumBg.transform, "Text", "Phòng khách  ·  00:00  ·  Cấp 1  ·  Pin 100%", font, 14, FontStyle.Bold, TextCream, TextAnchor.MiddleCenter, false);
+            Stretch(sumTxt.rectTransform, new Vector2(10f, 0f), new Vector2(-10f, 0f));
+
+            // Volume panel
+            var volBg = CreateBox(cardGo.transform, "VolumePanel", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(376f, 52f), InsetBg);
+            CreateIcon(volBg.transform, "VolIcon", LoadSprite("Assets/Art/Interface/Icons/IconVolume.png"),
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(26f, 26f));
+
+            var volLbl = CreateText(volBg.transform, "Label", "Âm lượng", font, 16, FontStyle.Bold, TextCream, TextAnchor.MiddleLeft, false);
+            var vlRt = volLbl.rectTransform;
+            vlRt.anchorMin = new Vector2(0f, 0.5f); vlRt.anchorMax = new Vector2(0f, 0.5f); vlRt.pivot = new Vector2(0f, 0.5f);
+            vlRt.anchoredPosition = new Vector2(48f, 0f); vlRt.sizeDelta = new Vector2(92f, 32f);
+
+            var slider = CreateStyledSlider(volBg.transform, whiteSprite, new Vector2(144f, 0f), new Vector2(162f, 28f));
+            UnityEventTools.AddPersistentListener(slider.onValueChanged, overlay.SetVolume);
+
+            var volVal = CreateText(volBg.transform, "Value", "100%", font, 15, FontStyle.Bold, TextMint, TextAnchor.MiddleRight, false);
+            var vvRt = volVal.rectTransform;
+            vvRt.anchorMin = new Vector2(1f, 0.5f); vvRt.anchorMax = new Vector2(1f, 0.5f); vvRt.pivot = new Vector2(1f, 0.5f);
+            vvRt.anchoredPosition = new Vector2(-14f, 0f); vvRt.sizeDelta = new Vector2(54f, 30f);
+
+            // Buttons
+            var resumeBtn = CreateIconButton(cardGo.transform, "ResumeButton", "Tiếp tục", playPlate,
+                LoadSprite("Assets/Art/Interface/Icons/IconPlay.png"), font, 21, TextDark, Color.white,
+                new Vector2(0f, -14f), new Vector2(356f, 54f), overlay.Resume, 34f);
+
+            CreateIconButton(cardGo.transform, "RestartButton", "Chơi lại", menuPlate,
+                LoadSprite("Assets/Art/Interface/Icons/IconRestart.png"), font, 19, TextCream, Color.white,
+                new Vector2(0f, -80f), new Vector2(356f, 50f), overlay.RestartRun, 24f);
+
+            CreateIconButton(cardGo.transform, "MenuButton", "Về menu chính", menuPlate,
+                LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 19, TextCream, new Color(0.95f, 0.85f, 0.85f, 1f),
+                new Vector2(0f, -142f), new Vector2(356f, 50f), overlay.ReturnToMenu, 24f);
+
+            var so = new SerializedObject(overlay);
+            so.FindProperty("pauseCard").objectReferenceValue = cardRt;
+            so.FindProperty("resume").objectReferenceValue = resumeBtn;
+            so.FindProperty("volume").objectReferenceValue = slider;
+            so.FindProperty("volumeValueText").objectReferenceValue = volVal;
+            so.FindProperty("pauseSummaryText").objectReferenceValue = sumTxt;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void UpgradeEndScreen()
+        {
+            const string path = "Assets/Prefabs/UI/EndScreen.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var endScreen = root.GetComponent<EndScreen>();
+                var font = LoadDefaultFont();
+
+                var modalSprite = LoadSprite("Assets/Art/Interface/ModalFrame.png");
+                var playPlate = LoadSprite("Assets/Art/Interface/PlayPlate.png");
+                var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
+                var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
+                var winEmblem = LoadSprite("Assets/Art/Interface/EmblemWin.png");
+                var loseEmblem = LoadSprite("Assets/Art/Interface/EmblemLose.png");
+
+                var rootPanel = root.transform.Find("Root");
+                if (rootPanel == null) throw new InvalidOperationException("Missing EndScreen/Root");
+
+                // Clear children of Root and rebuild cleanly
+                for (int i = rootPanel.childCount - 1; i >= 0; i--)
+                    UnityEngine.Object.DestroyImmediate(rootPanel.GetChild(i).gameObject);
+
+                var scrimImg = rootPanel.GetComponent<UnityEngine.UI.Image>();
+                if (scrimImg != null) scrimImg.color = new Color(0.025f, 0.055f, 0.08f, 0.86f);
+
+                var cardGo = new GameObject("EndCard", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                cardGo.transform.SetParent(rootPanel, false);
+                var cardRt = (RectTransform)cardGo.transform;
+                cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+                cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+                cardRt.pivot = new Vector2(0.5f, 0.5f);
+                cardRt.anchoredPosition = Vector2.zero;
+                cardRt.sizeDelta = new Vector2(670f, 556f);
+
+                var cardImg = cardGo.GetComponent<UnityEngine.UI.Image>();
+                cardImg.sprite = modalSprite;
+                cardImg.type = UnityEngine.UI.Image.Type.Sliced;
+                cardImg.pixelsPerUnitMultiplier = 2.0f;
+                cardImg.color = Color.white;
+
+                // Emblem at top center
+                var emblemImg = CreateIcon(cardGo.transform, "Emblem", winEmblem,
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(126f, 126f));
+
+                // New Record pill (top-right inside card)
+                var recordGo = CreateBox(cardGo.transform, "NewRecordBadge", whiteSprite,
+                    new Vector2(1f, 1f), new Vector2(-34f, -34f), new Vector2(158f, 32f), new Color(0.88f, 0.65f, 0.16f, 0.98f));
+                var recRt = (RectTransform)recordGo.transform;
+                recRt.pivot = new Vector2(1f, 1f);
+                CreateIcon(recordGo.transform, "TrophyIcon", LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"),
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(22f, 22f));
+                var recTxt = CreateText(recordGo.transform, "Text", "KỶ LỤC MỚI!", font, 14, FontStyle.Bold, TextDark, TextAnchor.MiddleLeft, false);
+                var recTxtRt = recTxt.rectTransform;
+                recTxtRt.anchorMin = new Vector2(0f, 0f); recTxtRt.anchorMax = new Vector2(1f, 1f);
+                recTxtRt.offsetMin = new Vector2(36f, 0f); recTxtRt.offsetMax = new Vector2(-8f, 0f);
+                recordGo.SetActive(false);
+
+                // Message + Subtitle + Accent bar
+                var msgTxt = CreateText(cardGo.transform, "Message", "NHÀ SẠCH BONG!", font, 36, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, true);
+                var msgRt = msgTxt.rectTransform;
+                msgRt.anchorMin = new Vector2(0.5f, 1f); msgRt.anchorMax = new Vector2(0.5f, 1f); msgRt.pivot = new Vector2(0.5f, 1f);
+                msgRt.anchoredPosition = new Vector2(0f, -150f); msgRt.sizeDelta = new Vector2(580f, 46f);
+
+                var subTxt = CreateText(cardGo.transform, "Subtitle", "Ca dọn đêm hoàn tất xuất sắc.", font, 16, FontStyle.Normal, TextMuted, TextAnchor.MiddleCenter, false);
+                var subRt = subTxt.rectTransform;
+                subRt.anchorMin = new Vector2(0.5f, 1f); subRt.anchorMax = new Vector2(0.5f, 1f); subRt.pivot = new Vector2(0.5f, 1f);
+                subRt.anchoredPosition = new Vector2(0f, -196f); subRt.sizeDelta = new Vector2(560f, 26f);
+
+                var accentImg = CreateDivider(cardGo.transform, "HeaderAccent", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(320f, 3f), TextMint);
+
+                // 2x2 Stat Cards Grid
+                var statTime = CreateStatCard(cardGo.transform, "StatTime", "THỜI GIAN", "00:00",
+                    LoadSprite("Assets/Art/Interface/Icons/IconClock.png"), whiteSprite, font, new Vector2(-142f, -246f));
+                var statKills = CreateStatCard(cardGo.transform, "StatKills", "RÁC ĐÃ DỌN", "0",
+                    LoadSprite("Assets/Art/Interface/Icons/IconKills.png"), whiteSprite, font, new Vector2(142f, -246f));
+                var statDust = CreateStatCard(cardGo.transform, "StatDust", "BỤI THU THẬP", "0 g",
+                    LoadSprite("Assets/Art/Interface/Icons/IconDust.png"), whiteSprite, font, new Vector2(-142f, -318f));
+                var statLevel = CreateStatCard(cardGo.transform, "StatLevel", "CẤP ĐỘ", "Cấp 1",
+                    LoadSprite("Assets/Art/Interface/Icons/IconBattery.png"), whiteSprite, font, new Vector2(142f, -318f));
+
+                // Prominent Score Banner
+                var scoreBox = CreateBox(cardGo.transform, "ScoreBanner", whiteSprite,
+                    new Vector2(0.5f, 1f), new Vector2(0f, -392f), new Vector2(552f, 62f), new Color(0.06f, 0.17f, 0.21f, 0.96f));
+                var scoreOutline = scoreBox.AddComponent<Outline>();
+                scoreOutline.effectColor = new Color(0.95f, 0.76f, 0.26f, 0.55f);
+                scoreOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                CreateIcon(scoreBox.transform, "TrophyIcon", LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"),
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(36f, 36f));
+
+                var scoreCap = CreateText(scoreBox.transform, "Label", "TỔNG ĐIỂM", font, 16, FontStyle.Bold, TextMuted, TextAnchor.MiddleLeft, false);
+                var scRt = scoreCap.rectTransform;
+                scRt.anchorMin = new Vector2(0f, 0.5f); scRt.anchorMax = new Vector2(0f, 0.5f); scRt.pivot = new Vector2(0f, 0.5f);
+                scRt.anchoredPosition = new Vector2(66f, 0f); scRt.sizeDelta = new Vector2(180f, 32f);
+
+                var statScore = CreateText(scoreBox.transform, "Value", "0", font, 32, FontStyle.Bold, GoldAccent, TextAnchor.MiddleRight, true);
+                var svRt = statScore.rectTransform;
+                svRt.anchorMin = new Vector2(1f, 0.5f); svRt.anchorMax = new Vector2(1f, 0.5f); svRt.pivot = new Vector2(1f, 0.5f);
+                svRt.anchoredPosition = new Vector2(-20f, 0f); svRt.sizeDelta = new Vector2(260f, 44f);
+
+                // Buttons row at bottom
+                CreateIconButton(cardGo.transform, "PlayAgainButton", "Chơi lại", playPlate,
+                    LoadSprite("Assets/Art/Interface/Icons/IconRestart.png"), font, 21, TextDark, Color.white,
+                    new Vector2(-142f, -220f), new Vector2(264f, 56f), endScreen.PlayAgain, 34f);
+
+                CreateIconButton(cardGo.transform, "MenuButton", "Về menu chính", menuPlate,
+                    LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 19, TextCream, Color.white,
+                    new Vector2(142f, -220f), new Vector2(264f, 56f), endScreen.ReturnToMenu, 22f);
+
+                // Hidden legacy Stats text for compatibility
+                var legacyStats = CreateText(cardGo.transform, "Stats", "", font, 14, FontStyle.Normal, TextMuted, TextAnchor.MiddleCenter, false);
+                legacyStats.gameObject.SetActive(false);
+
+                var so = new SerializedObject(endScreen);
+                so.FindProperty("root").objectReferenceValue = rootPanel.gameObject;
+                so.FindProperty("message").objectReferenceValue = msgTxt;
+                so.FindProperty("subtitle").objectReferenceValue = subTxt;
+                so.FindProperty("stats").objectReferenceValue = legacyStats;
+                so.FindProperty("emblemImage").objectReferenceValue = emblemImg;
+                so.FindProperty("winEmblem").objectReferenceValue = winEmblem;
+                so.FindProperty("loseEmblem").objectReferenceValue = loseEmblem;
+                so.FindProperty("headerAccent").objectReferenceValue = accentImg;
+                so.FindProperty("newRecordBadge").objectReferenceValue = recordGo;
+                so.FindProperty("statTime").objectReferenceValue = statTime;
+                so.FindProperty("statKills").objectReferenceValue = statKills;
+                so.FindProperty("statDust").objectReferenceValue = statDust;
+                so.FindProperty("statLevel").objectReferenceValue = statLevel;
+                so.FindProperty("statScore").objectReferenceValue = statScore;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        static void UpgradeMainMenu()
+        {
+            const string path = "Assets/Prefabs/UI/MainMenuScreen.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var menu = root.GetComponent<MainMenuScreen>();
+                var font = LoadDefaultFont();
+
+                var modalSprite = LoadSprite("Assets/Art/Interface/ModalFrame.png");
+                var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
+                var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
+
+                // Smooth horizontal fade backdrop behind left menu column so cat/robot stays completely seamless
+                RemoveChildIfExists(root.transform, "LeftBackdrop");
+                var scrimGo = new GameObject("LeftBackdrop", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                scrimGo.transform.SetParent(root.transform, false);
+                scrimGo.transform.SetSiblingIndex(1); // directly above Background
+                var sRt = (RectTransform)scrimGo.transform;
+                sRt.anchorMin = new Vector2(0f, 0f);
+                sRt.anchorMax = new Vector2(0.56f, 1f);
+                sRt.offsetMin = Vector2.zero;
+                sRt.offsetMax = Vector2.zero;
+                var sImg = scrimGo.GetComponent<UnityEngine.UI.Image>();
+                sImg.sprite = LoadSprite("Assets/Art/Interface/LeftGradient.png");
+                sImg.color = Color.white;
+                sImg.raycastTarget = false;
+
+                // Polish Title with outline + shadow + mint accent bar
+                var titleTf = root.transform.Find("Title") as RectTransform;
+                if (titleTf != null)
+                {
+                    titleTf.anchoredPosition = new Vector2(-346f, 190f);
+                    StyleText(titleTf.GetComponent<UnityEngine.UI.Text>(), 72, FontStyle.Bold, TextCream, true);
+                }
+
+                RemoveChildIfExists(root.transform, "TitleAccent");
+                var accent = CreateDivider(root.transform, "TitleAccent", whiteSprite, new Vector2(0.5f, 0.5f), new Vector2(-462f, 94f), new Vector2(210f, 4f), TextMint);
+                accent.transform.SetSiblingIndex(3);
+
+                var premiseTf = root.transform.Find("Premise") as RectTransform;
+                if (premiseTf != null)
+                {
+                    premiseTf.anchoredPosition = new Vector2(-346f, 64f);
+                    StyleText(premiseTf.GetComponent<UnityEngine.UI.Text>(), 20, FontStyle.Bold, new Color(0.76f, 0.90f, 0.87f, 1f), true);
+                }
+
+                // Add Soft 2D icons + UIButtonFeedback to the 4 main menu buttons
+                DecorateMenuButton(root.transform.Find("PlayButton"), LoadSprite("Assets/Art/Interface/Icons/IconPlay.png"), 26, TextDark, new Vector2(-373f, -12f), new Vector2(392f, 64f), 38f);
+                DecorateMenuButton(root.transform.Find("InstructionsButton"), LoadSprite("Assets/Art/Interface/Icons/IconHelp.png"), 20, TextCream, new Vector2(-373f, -88f), new Vector2(392f, 52f), 28f);
+                DecorateMenuButton(root.transform.Find("HighScoresButton"), LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"), 20, TextCream, new Vector2(-373f, -150f), new Vector2(392f, 52f), 28f);
+                DecorateMenuButton(root.transform.Find("QuitButton"), LoadSprite("Assets/Art/Interface/Icons/IconQuit.png"), 20, TextCream, new Vector2(-373f, -212f), new Vector2(392f, 52f), 28f);
+
+                var kbHelp = root.transform.Find("Keyboard Help") as RectTransform;
+                if (kbHelp != null)
+                {
+                    kbHelp.anchoredPosition = new Vector2(-304f, -276f);
+                    kbHelp.sizeDelta = new Vector2(526f, 28f);
+                    var kbTxt = kbHelp.GetComponent<UnityEngine.UI.Text>();
+                    kbTxt.text = "WASD: Di chuyển  ·  SPACE: Lướt  ·  E: Hút bụi  ·  ESC: Tạm dừng";
+                    StyleText(kbTxt, 14, FontStyle.Bold, TextMuted, true);
+                }
+
+                // Upgrade InstructionsPanel & HighScoresPanel into framed Soft 2D modals
+                var instrPanel = root.transform.Find("InstructionsPanel");
+                if (instrPanel != null)
+                {
+                    UpgradeMenuModal(instrPanel, "HƯỚNG DẪN CHƠI",
+                        LoadSprite("Assets/Art/Interface/Icons/IconHelp.png"),
+                        "•  WASD / Mũi tên: Điều khiển robot hút bụi di chuyển\n\n" +
+                        "•  SPACE (Lướt): Bứt tốc né rác và đòn đánh của Boss\n\n" +
+                        "•  E (Hút bụi tăng cường): Hút toàn bộ hạt bụi ở phạm vi cực rộng\n\n" +
+                        "•  Thu thập bụi để lên cấp, mở khóa & nâng cấp 6 trang bị tự động\n\n" +
+                        "•  Ghế sạc pin xuất hiện định kỳ — đừng để pin về 0%!\n\n" +
+                        "•  ESC: Tạm dừng và điều chỉnh âm lượng",
+                        modalSprite, menuPlate, whiteSprite, font, menu.CloseInstructions);
+                }
+
+                var hsPanel = root.transform.Find("HighScoresPanel");
+                if (hsPanel != null)
+                {
+                    var scoreText = UpgradeMenuModal(hsPanel, "BẢNG ĐIỂM CAO",
+                        LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"),
+                        "Chưa có kỷ lục nào.\nHãy bắt đầu ca dọn đêm đầu tiên!",
+                        modalSprite, menuPlate, whiteSprite, font, menu.CloseHighScores);
+
+                    var so = new SerializedObject(menu);
+                    so.FindProperty("highScoreText").objectReferenceValue = scoreText;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        static void DecorateMenuButton(Transform btnTf, Sprite iconSprite, int fontSize, Color textColor, Vector2 pos, Vector2 size, float iconX = 28f)
+        {
+            if (btnTf == null) return;
+            var rt = (RectTransform)btnTf;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            if (btnTf.GetComponent<UIButtonFeedback>() == null)
+                btnTf.gameObject.AddComponent<UIButtonFeedback>();
+
+            RemoveChildIfExists(btnTf, "Icon");
+            CreateIcon(btnTf, "Icon", iconSprite,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(iconX, 0f), new Vector2(28f, 28f));
+
+            var labelTf = btnTf.Find("Label") as RectTransform;
+            if (labelTf != null)
+            {
+                labelTf.offsetMin = new Vector2(24f, 0f);
+                labelTf.offsetMax = Vector2.zero;
+                var txt = labelTf.GetComponent<UnityEngine.UI.Text>();
+                if (txt != null)
+                {
+                    txt.fontSize = fontSize;
+                    txt.fontStyle = FontStyle.Bold;
+                    txt.color = textColor;
+                }
+            }
+        }
+
+        static UnityEngine.UI.Text UpgradeMenuModal(
+            Transform panel, string titleText, Sprite headerIcon, string bodyText,
+            Sprite modalSprite, Sprite menuPlate, Sprite whiteSprite, Font font, UnityEngine.Events.UnityAction onClose)
+        {
+            for (int i = panel.childCount - 1; i >= 0; i--)
+                UnityEngine.Object.DestroyImmediate(panel.GetChild(i).gameObject);
+
+            var scrim = panel.GetComponent<UnityEngine.UI.Image>();
+            if (scrim != null) scrim.color = ScrimBg;
+
+            var cardGo = new GameObject("ModalCard", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            cardGo.transform.SetParent(panel, false);
+            var cardRt = (RectTransform)cardGo.transform;
+            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = Vector2.zero;
+            cardRt.sizeDelta = new Vector2(720f, 470f);
+
+            var cardImg = cardGo.GetComponent<UnityEngine.UI.Image>();
+            cardImg.sprite = modalSprite;
+            cardImg.type = UnityEngine.UI.Image.Type.Sliced;
+            cardImg.pixelsPerUnitMultiplier = 2.0f;
+            cardImg.color = Color.white;
+
+            CreateIcon(cardGo.transform, "HeaderIcon", headerIcon,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-154f, -34f), new Vector2(36f, 36f));
+
+            var title = CreateText(cardGo.transform, "Title", titleText, font, 28, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, true);
+            var tRt = title.rectTransform;
+            tRt.anchorMin = new Vector2(0.5f, 1f); tRt.anchorMax = new Vector2(0.5f, 1f); tRt.pivot = new Vector2(0.5f, 1f);
+            tRt.anchoredPosition = new Vector2(18f, -34f); tRt.sizeDelta = new Vector2(320f, 40f);
+
+            CreateDivider(cardGo.transform, "Divider", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(610f, 2f), new Color(0.59f, 0.98f, 0.83f, 0.30f));
+
+            var bodyBox = CreateBox(cardGo.transform, "BodyBox", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(616f, 266f), InsetBg);
+            var contentTxt = CreateText(bodyBox.transform, "Content", bodyText, font, 19, FontStyle.Normal, TextCream, TextAnchor.MiddleLeft, false);
+            contentTxt.lineSpacing = 1.15f;
+            Stretch(contentTxt.rectTransform, new Vector2(26f, 16f), new Vector2(-26f, -16f));
+
+            CreateIconButton(cardGo.transform, "CloseButton", "Đóng", menuPlate,
+                LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 20, TextCream, Color.white,
+                new Vector2(0f, -182f), new Vector2(220f, 52f), onClose);
+
+            return contentTxt;
+        }
+
+        static UnityEngine.UI.Text CreateStatCard(
+            Transform parent, string name, string caption, string value, Sprite icon, Sprite whiteSprite, Font font, Vector2 pos)
+        {
+            var box = CreateBox(parent, name, whiteSprite, new Vector2(0.5f, 1f), pos, new Vector2(268f, 60f), InsetBg);
+
+            CreateIcon(box.transform, "Icon", icon,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(34f, 34f));
+
+            var cap = CreateText(box.transform, "Caption", caption, font, 11, FontStyle.Bold, TextMuted, TextAnchor.MiddleLeft, false);
+            var capRt = cap.rectTransform;
+            capRt.anchorMin = new Vector2(0f, 1f); capRt.anchorMax = new Vector2(1f, 1f); capRt.pivot = new Vector2(0f, 1f);
+            capRt.offsetMin = new Vector2(58f, -24f); capRt.offsetMax = new Vector2(-10f, -6f);
+
+            var val = CreateText(box.transform, "Value", value, font, 22, FontStyle.Bold, TextCream, TextAnchor.MiddleLeft, true);
+            var valRt = val.rectTransform;
+            valRt.anchorMin = new Vector2(0f, 0f); valRt.anchorMax = new Vector2(1f, 0f); valRt.pivot = new Vector2(0f, 0f);
+            valRt.offsetMin = new Vector2(58f, 6f); valRt.offsetMax = new Vector2(-10f, 34f);
+
+            return val;
+        }
+
+        static UnityEngine.UI.Button CreateIconButton(
+            Transform parent, string name, string label, Sprite bgSprite, Sprite iconSprite, Font font,
+            int fontSize, Color textColor, Color bgTint, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick, float iconX = 22f)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UIButtonFeedback));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+
+            var bg = go.GetComponent<UnityEngine.UI.Image>();
+            bg.sprite = bgSprite;
+            bg.color = bgTint;
+            bg.raycastTarget = true;
+
+            var btn = go.GetComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = bg;
+            var colors = btn.colors;
+            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+            colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
+            colors.selectedColor = new Color(1.05f, 1.05f, 1.05f, 1f);
+            btn.colors = colors;
+            if (onClick != null) UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+
+            CreateIcon(go.transform, "Icon", iconSprite,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(iconX, 0f), new Vector2(26f, 26f));
+
+            var txt = CreateText(go.transform, "Label", label, font, fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter, false);
+            Stretch(txt.rectTransform, new Vector2(24f, 0f), new Vector2(-8f, 0f));
+
+            return btn;
+        }
+
+        static UnityEngine.UI.Slider CreateStyledSlider(Transform parent, Sprite whiteSprite, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject("Volume slider", typeof(RectTransform), typeof(UnityEngine.UI.Slider));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(size.x, 22f);
+
+            var bgGo = new GameObject("Background", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            bgGo.transform.SetParent(go.transform, false);
+            var bgRt = (RectTransform)bgGo.transform;
+            bgRt.anchorMin = new Vector2(0f, 0.5f); bgRt.anchorMax = new Vector2(1f, 0.5f);
+            bgRt.sizeDelta = new Vector2(0f, 8f);
+            var bgImg = bgGo.GetComponent<UnityEngine.UI.Image>();
+            bgImg.sprite = whiteSprite;
+            bgImg.color = new Color(0.16f, 0.28f, 0.31f, 1f);
+            bgImg.raycastTarget = false;
+
+            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+            fillArea.transform.SetParent(go.transform, false);
+            var faRt = (RectTransform)fillArea.transform;
+            faRt.anchorMin = new Vector2(0f, 0.5f); faRt.anchorMax = new Vector2(1f, 0.5f);
+            faRt.sizeDelta = new Vector2(-12f, 8f);
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            fillGo.transform.SetParent(fillArea.transform, false);
+            Stretch((RectTransform)fillGo.transform, Vector2.zero, Vector2.zero);
+            var fillImg = fillGo.GetComponent<UnityEngine.UI.Image>();
+            fillImg.sprite = whiteSprite;
+            fillImg.color = TextMint;
+            fillImg.raycastTarget = false;
+
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(go.transform, false);
+            Stretch((RectTransform)handleArea.transform, new Vector2(7f, 0f), new Vector2(-7f, 0f));
+
+            var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            handleGo.transform.SetParent(handleArea.transform, false);
+            var hRt = (RectTransform)handleGo.transform;
+            hRt.sizeDelta = new Vector2(14f, 0f);
+            var hImg = handleGo.GetComponent<UnityEngine.UI.Image>();
+            hImg.sprite = whiteSprite;
+            hImg.color = TextCream;
+            var hOut = handleGo.AddComponent<Outline>();
+            hOut.effectColor = OutlineDark;
+            hOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var slider = go.GetComponent<UnityEngine.UI.Slider>();
+            slider.fillRect = (RectTransform)fillGo.transform;
+            slider.handleRect = hRt;
+            slider.targetGraphic = hImg;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+            return slider;
+        }
+
+        static GameObject CreateBox(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(anchor.x, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = go.GetComponent<UnityEngine.UI.Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return go;
+        }
+
+        static UnityEngine.UI.Image CreateDivider(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = go.GetComponent<UnityEngine.UI.Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static UnityEngine.UI.Image CreateIcon(
+            Transform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = go.GetComponent<UnityEngine.UI.Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static UnityEngine.UI.Text CreateText(
+            Transform parent, string name, string text, Font font, int size, FontStyle style, Color color, TextAnchor align, bool outline)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Text));
+            go.transform.SetParent(parent, false);
+            var txt = go.GetComponent<UnityEngine.UI.Text>();
+            txt.font = font;
+            txt.text = text;
+            txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = align;
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+            if (outline) AddOutline(go);
+            return txt;
+        }
+
+        static void StyleText(UnityEngine.UI.Text txt, int size, FontStyle style, Color color, bool outline)
+        {
+            if (txt == null) return;
+            txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.color = color;
+            if (outline && txt.GetComponent<Outline>() == null) AddOutline(txt.gameObject);
+        }
+
+        static void AddOutline(GameObject go)
+        {
+            var o = go.AddComponent<Outline>();
+            o.effectColor = OutlineDark;
+            o.effectDistance = new Vector2(1.4f, -1.4f);
+        }
+
+        static void Stretch(RectTransform rt, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+        }
+
+        static void RemoveChildIfExists(Transform parent, string name)
+        {
+            var existing = parent.Find(name);
+            if (existing != null) UnityEngine.Object.DestroyImmediate(existing.gameObject);
+        }
+
+        static Sprite LoadSprite(string path)
+        {
+            var s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (s == null) throw new InvalidOperationException("Missing sprite: " + path);
+            return s;
+        }
+
+        static Font LoadDefaultFont()
+        {
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+    }
+}
+#endif

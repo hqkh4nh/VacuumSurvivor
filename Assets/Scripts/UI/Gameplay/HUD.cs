@@ -6,19 +6,24 @@ namespace VacuumSurvivor
     /// Displays the run state published by GameEvents on the authored Canvas.
     public class HUD : MonoBehaviour
     {
-        [SerializeField] Image batteryFill;
-        [SerializeField] Image dustFill;
-        [SerializeField] Text batteryLabel;
-        [SerializeField] Text dustLabel;
-        [SerializeField] Text roomLabel;
-        [SerializeField] Text timerLabel;
-        [SerializeField] Text levelLabel;
-        [SerializeField] Text weaponLabel;
-        [SerializeField] Text abilityLabel;
+        [SerializeField] UnityEngine.UI.Image batteryFill;
+        [SerializeField] UnityEngine.UI.Image dustFill;
+        [SerializeField] UnityEngine.UI.Image batteryIcon;
+        [SerializeField] UnityEngine.UI.Text batteryLabel;
+        [SerializeField] UnityEngine.UI.Text dustLabel;
+        [SerializeField] UnityEngine.UI.Text roomLabel;
+        [SerializeField] UnityEngine.UI.Text timerLabel;
+        [SerializeField] UnityEngine.UI.Text levelLabel;
+        [SerializeField] UnityEngine.UI.Text weaponLabel;
+        [SerializeField] UnityEngine.UI.Text abilityLabel;
+        [SerializeField] SkillSlotView waterSkillSlot;
+        [SerializeField] SkillSlotView dashSkillSlot;
+        [SerializeField] SkillSlotView magnetSkillSlot;
+        [SerializeField] EquipmentBarView equipmentBar;
         [SerializeField] GameObject bossBar;
-        [SerializeField] Image bossFill;
-        [SerializeField] Image bossDamageTrail;
-        [SerializeField] Text bossLabel;
+        [SerializeField] UnityEngine.UI.Image bossFill;
+        [SerializeField] UnityEngine.UI.Image bossDamageTrail;
+        [SerializeField] UnityEngine.UI.Text bossLabel;
 
         static readonly Color Mint = new Color(0.59f, 0.98f, 0.83f);
         static readonly Color BatteryWarning = new Color(1f, 0.68f, 0.61f);
@@ -42,6 +47,7 @@ namespace VacuumSurvivor
         PlayerController controller;
         PlayerMagnet magnet;
         ProjectileWeapon water;
+        WeaponManager weaponManager;
         Vector3Int abilityTenths = Vector3Int.one * -1;
         bool magnetActive;
 
@@ -82,7 +88,11 @@ namespace VacuumSurvivor
             if (player == null) return;
             controller = player.GetComponent<PlayerController>();
             magnet = player.GetComponent<PlayerMagnet>();
-            water = player.GetComponentInChildren<ProjectileWeapon>();
+            water = player.GetComponentInChildren<ProjectileWeapon>(true);
+            weaponManager = player.GetComponent<WeaponManager>();
+            if (dashSkillSlot != null) dashSkillSlot.BindAction(() => { if (controller != null) controller.TryDash(); });
+            if (magnetSkillSlot != null) magnetSkillSlot.BindAction(() => { if (magnet != null) magnet.TryTriggerBoost(); });
+
             var stats = player.GetComponent<PlayerStats>();
             if (stats != null)
             {
@@ -91,8 +101,7 @@ namespace VacuumSurvivor
                 OnLevel(stats.Level);
             }
 
-            var weapons = player.GetComponent<WeaponManager>();
-            if (weapons != null) OnWeapons(weapons.Summary());
+            if (weaponManager != null) OnWeapons(weaponManager.Summary());
         }
 
         void Update()
@@ -107,10 +116,12 @@ namespace VacuumSurvivor
                 var color = batteryHit ? BatteryWarning : BatteryColor.Red;
                 color.a = low ? 0.82f + 0.18f * Mathf.Cos(Time.unscaledTime * 5f) : 1f;
                 batteryFill.color = color;
+                if (batteryIcon != null) batteryIcon.color = color;
             }
             else if (batteryFill.color != BatteryColor.For(batteryPercent))
             {
                 batteryFill.color = BatteryColor.For(batteryPercent);
+                if (batteryIcon != null) batteryIcon.color = Color.white;
             }
 
             float step = Time.unscaledDeltaTime;
@@ -129,9 +140,26 @@ namespace VacuumSurvivor
 
         void UpdateAbilities()
         {
-            if (abilityLabel == null || controller == null || magnet == null || water == null) return;
+            if (waterSkillSlot != null && water != null)
+                waterSkillSlot.SetState(water.CooldownRemaining, water.CooldownDuration, locked: !water.Owned);
+            if (dashSkillSlot != null && controller != null)
+                dashSkillSlot.SetState(controller.DashCooldownRemaining, controller.DashCooldownDuration);
+            if (magnetSkillSlot != null && magnet != null)
+            {
+                bool boostActive = magnet.BoostRemaining > 0f;
+                magnetSkillSlot.SetState(
+                    magnet.BoostCooldownRemaining,
+                    magnet.BoostCooldownDuration,
+                    isActive: boostActive,
+                    activeRemaining: magnet.BoostRemaining,
+                    activeTotal: magnet.BoostDuration);
+            }
+
+            if (abilityLabel == null || !abilityLabel.gameObject.activeInHierarchy ||
+                controller == null || magnet == null || water == null) return;
 
             bool active = magnet.BoostRemaining > 0f;
+
             var tenths = new Vector3Int(
                 Mathf.CeilToInt(water.CooldownRemaining * 10f),
                 Mathf.CeilToInt(controller.DashCooldownRemaining * 10f),
@@ -199,6 +227,12 @@ namespace VacuumSurvivor
 
         void OnWeapons(string summary)
         {
+            if (weaponManager == null && GameManager.Instance != null && GameManager.Instance.Player != null)
+                weaponManager = GameManager.Instance.Player.GetComponent<WeaponManager>();
+            if (equipmentBar != null && weaponManager != null)
+                equipmentBar.Refresh(weaponManager.Weapons);
+
+            if (weaponLabel == null || !weaponLabel.gameObject.activeInHierarchy) return;
             var weapons = summary.Split(new[] { "  " }, System.StringSplitOptions.RemoveEmptyEntries);
             weaponLabel.text = string.Join("  ·  ", weapons, 0, Mathf.Min(3, weapons.Length));
             if (weapons.Length > 3)
