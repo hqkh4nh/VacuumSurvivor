@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: TurbineLuot
   m_EditorClassIdentifier: VacuumSurvivor::VacuumSurvivor.UpgradeData
   type: 10
-  title: "Turbine l\u01b0\u1edbt"
-  description: "L\u01b0\u1edbt xa th\u00eam 0,38 \u0111\u01a1n v\u1ecb. H\u1ed3i chi\u00eau gi\u1ea3m 0,3 gi\u00e2y."
-  icon: {fileID: 21300000, guid: bd0db0227a5345f8bf4f9933bc9be49c, type: 3}
+  title: "Turbine l\u01B0\u1EDBt"
+  description: "L\u01B0\u1EDBt xa th\xEAm 0,38 \u0111\u01A1n v\u1ECB. H\u1ED3i chi\xEAu
+    gi\u1EA3m 0,3 gi\xE2y."
+  icon: {fileID: 21300000, guid: 540b62f4a75cae7498a45c2b2451bdd7, type: 3}
   valuePerLevel:
   - 0.3
   maxLevel: 3

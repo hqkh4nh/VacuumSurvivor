@@ -12,6 +12,7 @@ namespace VacuumSurvivor
         SuctionWeapon suction;
 
         public SuctionWeapon Suction => suction;
+        public IReadOnlyList<WeaponBase> Weapons => weapons;
 
         void Awake()
         {

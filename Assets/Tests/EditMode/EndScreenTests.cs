@@ -11,7 +11,7 @@ public class EndScreenTests
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
     [TestCase(true, "NHÀ SẠCH BONG!", "5,656")]
-    [TestCase(false, "DỌN DẸP CHƯA XONG", "656")]
+    [TestCase(false, "HẾT PIN RỒI!", "656")]
     public void Outcome_displays_final_snapshot_while_paused_without_building_UI(bool won, string title, string expectedScore)
     {
         var prefab = PrefabUtility.LoadPrefabContents("Assets/Prefabs/UI/EndScreen.prefab");
@@ -37,17 +37,19 @@ public class EndScreenTests
             Time.timeScale = 0f;
             typeof(EndScreen).GetMethod(won ? "OnWon" : "OnLost", Private).Invoke(screen, null);
 
-            Text Label(string field) => (Text)new SerializedObject(screen).FindProperty(field).objectReferenceValue;
+            var so = new SerializedObject(screen);
+            Text Label(string field) => (Text)so.FindProperty(field).objectReferenceValue;
             Assert.That(Label("message").text, Is.EqualTo(title));
-            Assert.That(Label("score").text, Is.EqualTo(expectedScore));
-            Assert.That(Label("durationValue").text, Is.EqualTo("02:03"));
-            Assert.That(Label("dustValue").text, Is.EqualTo("408 g"));
-            Assert.That(Label("killsValue").text, Is.EqualTo("14"));
-            Assert.That(Label("levelValue").text, Is.EqualTo("7"));
-            Assert.That(Label("bonus").text.Contains("5.000"), Is.EqualTo(won));
+            Assert.That(Label("statScore").text, Is.EqualTo(expectedScore));
+            Assert.That(Label("statTime").text, Is.EqualTo("02:03"));
+            Assert.That(Label("statDust").text, Is.EqualTo("408 g"));
+            Assert.That(Label("statKills").text, Is.EqualTo("14"));
+            Assert.That(Label("statLevel").text, Is.EqualTo("Cấp 7"));
+            var emblem = (Image)so.FindProperty("emblemImage").objectReferenceValue;
+            Assert.That(emblem.sprite, Is.Not.Null);
             Assert.That(prefab.GetComponentsInChildren<Transform>(true).Length, Is.EqualTo(count));
             Assert.That(Time.timeScale, Is.Zero);
-            var button = (Button)new SerializedObject(screen).FindProperty("playAgain").objectReferenceValue;
+            var button = prefab.GetComponentInChildren<Button>();
             Assert.That(EventSystem.current.currentSelectedGameObject, Is.SameAs(button.gameObject));
             Assert.That(button.gameObject.activeInHierarchy, Is.True);
         }

@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: BuongHutBui
   m_EditorClassIdentifier: VacuumSurvivor::VacuumSurvivor.UpgradeData
   type: 11
-  title: "Bu\u1ed3ng h\u00fat b\u1ee5i"
-  description: "B\u00e1n k\u00ednh h\u00fat t\u0103ng c\u01b0\u1eddng +0,6. H\u1ed3i chi\u00eau gi\u1ea3m 1 gi\u00e2y."
-  icon: {fileID: 21300000, guid: 2779e76d7f5d4b338e6f5fc886005729, type: 3}
+  title: "Bu\u1ED3ng h\xFAt b\u1EE5i"
+  description: "B\xE1n k\xEDnh h\xFAt t\u0103ng c\u01B0\u1EDDng +0,6. H\u1ED3i chi\xEAu
+    gi\u1EA3m 1 gi\xE2y."
+  icon: {fileID: 21300000, guid: b81f760f96aa952449ebcb3df8aa1a80, type: 3}
   valuePerLevel:
   - 0.6
   maxLevel: 3

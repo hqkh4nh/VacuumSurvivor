@@ -16,10 +16,11 @@ namespace VacuumSurvivor
 
         public float RadiusMultiplier { get; set; } = 1f;
         public float Radius => baseRadius * RadiusMultiplier + (BoostRemaining > 0f ? bonusRadius : 0f);
+        public float BoostDuration => boostDuration;
+        public float BoostCooldownDuration => boostCooldown;
         public float BoostRemaining => Mathf.Max(0f, boostUntil - Time.time);
         public float BoostCooldownRemaining => Mathf.Max(0f, boostReadyAt - Time.time);
         public float BoostCooldown => boostCooldown;
-        public float BoostDuration => boostDuration;
 
         int pickupMask;
         PlayerStats stats;
@@ -35,6 +36,20 @@ namespace VacuumSurvivor
             boostReadyAt -= 1f;
         }
 
+        /// Activates the temporary suction boost if off cooldown.
+        public bool TryTriggerBoost()
+        {
+            if (Time.timeScale == 0f ||
+                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing))
+                return false;
+            if (BoostCooldownRemaining > 0f || BoostRemaining > 0f) return false;
+
+            boostUntil = Time.time + boostDuration;
+            boostReadyAt = Time.time + boostCooldown;
+            WorldFeedback.Pickup(transform.position, new Color(0.45f, 0.82f, 0.98f));
+            return true;
+        }
+
         void Awake()
         {
             pickupMask = LayerMask.GetMask("Pickup");
@@ -46,13 +61,7 @@ namespace VacuumSurvivor
             if (Time.timeScale == 0f ||
                 (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing)) return;
 
-            if (Keyboard.current?.eKey.wasPressedThisFrame == true &&
-                BoostCooldownRemaining <= 0f && BoostRemaining <= 0f)
-            {
-                boostUntil = Time.time + boostDuration;
-                boostReadyAt = Time.time + boostCooldown;
-                WorldFeedback.Pickup(transform.position, new Color(0.45f, 0.82f, 0.98f));
-            }
+            if (Keyboard.current?.eKey.wasPressedThisFrame == true) TryTriggerBoost();
 
             AnimateBoost();
             var hits = Physics2D.OverlapCircleAll(transform.position, Radius, pickupMask);
