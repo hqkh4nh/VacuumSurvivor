@@ -509,7 +509,7 @@ namespace VacuumSurvivor.EditorTools
             var btn = go.GetComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = bg;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            UnityEventTools.AddPersistentListener(btn.onClick, overlay.TogglePause);
+            UnityEventTools.AddVoidPersistentListener(btn.onClick, overlay.TogglePause);
 
             CreateIcon(go.transform, "Icon", pauseIcon,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -971,7 +971,7 @@ namespace VacuumSurvivor.EditorTools
             colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
             colors.selectedColor = new Color(1.05f, 1.05f, 1.05f, 1f);
             btn.colors = colors;
-            if (onClick != null) UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+            if (onClick != null) UnityEventTools.AddVoidPersistentListener(btn.onClick, onClick);
 
             CreateIcon(go.transform, "Icon", iconSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(iconX, 0f), new Vector2(26f, 26f));

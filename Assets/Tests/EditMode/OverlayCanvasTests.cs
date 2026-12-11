@@ -70,7 +70,7 @@ public class OverlayCanvasTests
         var overlay = Overlay(root);
         var pause = Reference<GameObject>(overlay, "pause");
         var buttons = pause.GetComponentsInChildren<Button>(true);
-        Assert.That(buttons.Length, Is.EqualTo(2));
+        Assert.That(buttons.Length, Is.EqualTo(3));
         foreach (var button in buttons)
         {
             Assert.That(button.onClick.GetPersistentEventCount(), Is.EqualTo(1));
