@@ -23,6 +23,28 @@ public class CanvasUITests
                 Assert.That(property.objectReferenceValue, Is.Not.Null, name + "." + property.propertyPath);
     }
 
+    [Test]
+    public void Story_caption_is_wired_and_cannot_block_input()
+    {
+        var banner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/LevelBanner.prefab");
+        var presenter = new SerializedObject(banner.GetComponent<StoryPresenter>());
+        var bubble = (CanvasGroup)presenter.FindProperty("bubble").objectReferenceValue;
+        var caption = (Component)presenter.FindProperty("caption").objectReferenceValue;
+        Assert.That(caption.transform.IsChildOf(bubble.transform), Is.True);
+        Assert.That(bubble.blocksRaycasts, Is.False);
+        Assert.That(bubble.alpha, Is.Zero);
+    }
+
+    [Test]
+    public void Parked_vacuum_is_scenery_only()
+    {
+        var kitchen = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Maps/Rooms/Kitchen.prefab");
+        var parked = kitchen.GetComponentInChildren<SleepingVacuum>(true);
+        Assert.That(parked.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
+        Assert.That(parked.GetComponentInChildren<Collider2D>(), Is.Null);
+        Assert.That(parked.GetComponentInChildren<EnemyBase>(), Is.Null);
+    }
+
     [TestCase("MainMenuScreen", 6)]
     [TestCase("LevelUpPanel", 3)]
     [TestCase("EndScreen", 2)]

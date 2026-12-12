@@ -25,8 +25,15 @@ namespace VacuumSurvivor
             Clip("sfx_levelup", ToneSynth.Arp(new[] { 523f, 659f, 784f }, 0.08f, Rate, ToneSynth.Wave.Square), Rate);
         public static AudioClip Boss() =>
             Clip("sfx_boss", ToneSynth.Arp(new[] { 196f, 165f, 131f }, 0.16f, Rate, ToneSynth.Wave.Square), Rate);
-        public static AudioClip Win() =>
-            Clip("sfx_win", ToneSynth.Arp(new[] { 523f, 659f, 784f, 1047f }, 0.12f, Rate, ToneSynth.Wave.Square), Rate);
+        public static AudioClip Win()
+        {
+            var bell = ToneSynth.Arp(new[] { 1319f, 1568f, 1319f, 1568f }, 0.09f, Rate, ToneSynth.Wave.Sine);
+            var jingle = ToneSynth.Arp(new[] { 523f, 659f, 784f, 1047f }, 0.12f, Rate, ToneSynth.Wave.Square);
+            var samples = new float[bell.Length + Rate / 8 + jingle.Length];
+            bell.CopyTo(samples, 0);
+            jingle.CopyTo(samples, samples.Length - jingle.Length);
+            return Clip("sfx_win", samples, Rate);
+        }
         public static AudioClip Lose() =>
             Clip("sfx_lose", ToneSynth.Arp(new[] { 330f, 247f, 196f }, 0.18f, Rate, ToneSynth.Wave.Square), Rate);
         public static AudioClip PowerUp() =>

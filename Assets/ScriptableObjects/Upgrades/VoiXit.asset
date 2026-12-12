@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: VacuumSurvivor::VacuumSurvivor.UpgradeData
   type: 6
   title: "V\xF2i x\u1ECBt n\u01B0\u1EDBc"
-  description: "T\u0103ng c\u1ea5p s\u00fang n\u01b0\u1edbc. B\u1eafn nhanh h\u01a1n, xa h\u01a1n v\u00e0 m\u1edf th\u00eam \u0111\u1ea1n \u1edf c\u1ea5p 3, 5."
+  description: "Vòi xịt bắn nhanh và xa hơn. Thêm đạn ở cấp 3 và cấp 5."
   icon: {fileID: 21300000, guid: 8167e23313294cc2b956f64f467bb05b, type: 3}
   valuePerLevel:
   - 0

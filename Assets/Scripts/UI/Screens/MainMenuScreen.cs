@@ -53,7 +53,7 @@ namespace VacuumSurvivor
             var sb = new StringBuilder();
             if (entries.Count == 0)
             {
-                sb.Append("Chưa có kỷ lục nào.\nHãy bắt đầu ca dọn đêm đầu tiên!");
+                sb.Append("Chưa có điểm nào.\nChơi một ván thử xem!");
             }
             else
             {

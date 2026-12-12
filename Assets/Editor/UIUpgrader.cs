@@ -674,7 +674,7 @@ namespace VacuumSurvivor.EditorTools
                 msgRt.anchorMin = new Vector2(0.5f, 1f); msgRt.anchorMax = new Vector2(0.5f, 1f); msgRt.pivot = new Vector2(0.5f, 1f);
                 msgRt.anchoredPosition = new Vector2(0f, -150f); msgRt.sizeDelta = new Vector2(580f, 46f);
 
-                var subTxt = CreateText(cardGo.transform, "Subtitle", "Ca dọn đêm hoàn tất xuất sắc.", font, 16, FontStyle.Normal, TextMuted, TextAnchor.MiddleCenter, false);
+                var subTxt = CreateText(cardGo.transform, "Subtitle", "6 giờ sáng. Chủ vừa thức dậy. May mà mình dọn xong kịp.", font, 16, FontStyle.Normal, TextMuted, TextAnchor.MiddleCenter, false);
                 var subRt = subTxt.rectTransform;
                 subRt.anchorMin = new Vector2(0.5f, 1f); subRt.anchorMax = new Vector2(0.5f, 1f); subRt.pivot = new Vector2(0.5f, 1f);
                 subRt.anchoredPosition = new Vector2(0f, -196f); subRt.sizeDelta = new Vector2(560f, 26f);
@@ -793,6 +793,8 @@ namespace VacuumSurvivor.EditorTools
                 if (premiseTf != null)
                 {
                     premiseTf.anchoredPosition = new Vector2(-346f, 64f);
+                    premiseTf.sizeDelta = new Vector2(496f, 56f);
+                    premiseTf.GetComponent<UnityEngine.UI.Text>().text = "Chủ vừa ngủ. Rác vừa thức.\nDọn cho xong trước 6 giờ sáng!";
                     StyleText(premiseTf.GetComponent<UnityEngine.UI.Text>(), 20, FontStyle.Bold, new Color(0.76f, 0.90f, 0.87f, 1f), true);
                 }
 
@@ -819,10 +821,10 @@ namespace VacuumSurvivor.EditorTools
                     UpgradeMenuModal(instrPanel, "HƯỚNG DẪN CHƠI",
                         LoadSprite("Assets/Art/Interface/Icons/IconHelp.png"),
                         "•  WASD / Mũi tên: Điều khiển robot hút bụi di chuyển\n\n" +
-                        "•  SPACE (Lướt): Bứt tốc né rác và đòn đánh của Boss\n\n" +
-                        "•  E (Hút bụi tăng cường): Hút toàn bộ hạt bụi ở phạm vi cực rộng\n\n" +
-                        "•  Thu thập bụi để lên cấp, mở khóa & nâng cấp 6 trang bị tự động\n\n" +
-                        "•  Ghế sạc pin xuất hiện định kỳ — đừng để pin về 0%!\n\n" +
+                        "•  SPACE (Lướt): Lướt để né rác và đòn đánh của boss\n\n" +
+                        "•  E (Hút bụi tăng cường): Hút bụi từ xa\n\n" +
+                        "•  Gom bụi để nâng 6 trang bị tự động. Hạ boss để qua phòng.\n\n" +
+                        "•  Pin yếu thì chạy về ụ sạc. Cạn pin là thua!\n\n" +
                         "•  ESC: Tạm dừng và điều chỉnh âm lượng",
                         modalSprite, menuPlate, whiteSprite, font, menu.CloseInstructions);
                 }
@@ -832,7 +834,7 @@ namespace VacuumSurvivor.EditorTools
                 {
                     var scoreText = UpgradeMenuModal(hsPanel, "BẢNG ĐIỂM CAO",
                         LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"),
-                        "Chưa có kỷ lục nào.\nHãy bắt đầu ca dọn đêm đầu tiên!",
+                        "Chưa có điểm nào.\nChơi một ván thử xem!",
                         modalSprite, menuPlate, whiteSprite, font, menu.CloseHighScores);
 
                     var so = new SerializedObject(menu);

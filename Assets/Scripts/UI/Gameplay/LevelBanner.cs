@@ -9,8 +9,7 @@ namespace VacuumSurvivor
     {
         [SerializeField] GameObject root;
         [SerializeField] Text label;
-        string clearedRoom = "";
-        string currentRoom = "";
+        int nextRoom;
         bool showing;
 
         void Awake() => root.SetActive(false);
@@ -20,8 +19,7 @@ namespace VacuumSurvivor
 
         void OnLevelChanged(int index, string name)
         {
-            clearedRoom = currentRoom; // the room finished a moment ago
-            currentRoom = name;
+            nextRoom = index;
         }
 
         void Update()
@@ -30,7 +28,7 @@ namespace VacuumSurvivor
                               GameManager.Instance.Current == GameManager.State.Transition;
             if (shouldShow && !showing)
             {
-                label.text = $"Đã dọn sạch {clearedRoom}!";
+                label.text = nextRoom == 1 ? "Xong phòng khách rồi!" : "Còn mỗi cái bếp.";
                 root.SetActive(true);
                 PanelEntrance.Play(root, 0.36f);
                 showing = true;
