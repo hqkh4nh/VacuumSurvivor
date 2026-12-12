@@ -14,13 +14,10 @@ namespace VacuumSurvivor
         [SerializeField] UnityEngine.UI.Text keyBadgeText;
         [SerializeField] UnityEngine.UI.Button triggerButton;
 
-        static readonly Color CooldownMaskColor = new Color(0.02f, 0.06f, 0.10f, 0.74f);
-        static readonly Color ActiveMaskColor = new Color(0.32f, 0.92f, 1f, 0.24f);
-        static readonly Color ActiveBorderColor = new Color(0.42f, 0.95f, 1f, 0.95f);
-        static readonly Color ReadyFlashColor = new Color(0.59f, 0.98f, 0.83f, 0.95f);
+        static readonly Color CooldownMaskColor = new Color32(57, 38, 51, 192);
+        static readonly Color ActiveMaskColor = new Color32(49, 177, 149, 84);
         static readonly Color CooldownIconTint = new Color(0.84f, 0.88f, 0.92f, 1f);
         static readonly Color LockedIconTint = new Color(0.28f, 0.34f, 0.38f, 0.7f);
-        static readonly Color ActiveTimerColor = new Color(0.59f, 0.98f, 1f, 1f);
 
         const float FlashDuration = 0.28f;
 
@@ -145,7 +142,7 @@ namespace VacuumSurvivor
                 else
                 {
                     timerText.enabled = true;
-                    timerText.color = isActive ? ActiveTimerColor : Color.white;
+                    timerText.color = isActive ? UITheme.Honey : UITheme.Cream;
                     timerText.text = tenths >= 100 ? (tenths / 10).ToString() : $"{tenths / 10f:0.0}";
                 }
             }
@@ -163,14 +160,14 @@ namespace VacuumSurvivor
                 if (isActive)
                 {
                     activeBorder.enabled = true;
-                    var c = ActiveBorderColor;
+                    var c = UITheme.Mint;
                     c.a = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 8f);
                     activeBorder.color = c;
                 }
                 else if (flashLeft > 0f)
                 {
                     activeBorder.enabled = true;
-                    var c = ReadyFlashColor;
+                    var c = UITheme.Honey;
                     c.a = flashLeft / FlashDuration;
                     activeBorder.color = c;
                 }

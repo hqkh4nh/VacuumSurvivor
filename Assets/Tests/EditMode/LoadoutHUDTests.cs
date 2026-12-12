@@ -16,6 +16,23 @@ public class LoadoutHUDTests
     static void Call(object target, string method) =>
         target.GetType().GetMethod(method, Private).Invoke(target, null);
 
+    [TestCase(15f, 100f, "PIN YẾU · 15%")]
+    [TestCase(0.1f, 100f, "PIN YẾU · 1%")]
+    [TestCase(45f, 150f, "PIN 30%")]
+    [TestCase(150f, 150f, "PIN 100%")]
+    public void HUD_shows_whole_percentages_and_warns_below_thirty(float charge, float max, string expected)
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            var hud = root.GetComponent<HUD>();
+            typeof(HUD).GetMethod("OnBattery", Private).Invoke(hud, new object[] { charge, max });
+            var label = (Text)new SerializedObject(hud).FindProperty("batteryLabel").objectReferenceValue;
+            Assert.That(label.text, Is.EqualTo(expected));
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
     [Test]
     public void HUD_wires_skill_slots_and_six_equipment_slots()
     {

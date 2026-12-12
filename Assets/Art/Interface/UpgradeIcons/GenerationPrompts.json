@@ -1,4 +1,5 @@
 {
+  "usage": "Legacy prompts only. Current UI artwork uses 128 px exports from tools/ui-icons. PinLon uses Soft/Battery.png.",
   "generator": "Built-in imagegen",
   "style": "Soft 2D cartoon, bold outline, readable at 72 UI pixels",
   "assets": [

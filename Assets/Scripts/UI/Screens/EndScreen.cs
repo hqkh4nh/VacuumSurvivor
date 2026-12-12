@@ -22,9 +22,6 @@ namespace VacuumSurvivor
         [SerializeField] UnityEngine.UI.Text statLevel;
         [SerializeField] UnityEngine.UI.Text statScore;
 
-        static readonly Color WinColor = new Color(0.42f, 0.95f, 0.68f, 1f);
-        static readonly Color LoseColor = new Color(0.98f, 0.44f, 0.42f, 1f);
-
         void Awake() => root.SetActive(false);
 
         void OnEnable()
@@ -39,8 +36,8 @@ namespace VacuumSurvivor
             GameEvents.Lost -= OnLost;
         }
 
-        void OnWon() => Show("NHÀ SẠCH BONG!", "Ca dọn đêm hoàn tất xuất sắc.", WinColor, true);
-        void OnLost() => Show("HẾT PIN RỒI!", "Chủ về nhà và thấy một đống bừa bộn.", LoseColor, false);
+        void OnWon() => Show("NHÀ SẠCH BONG!", "Ca dọn đêm hoàn tất xuất sắc.", UITheme.Teal, true);
+        void OnLost() => Show("HẾT PIN RỒI!", "Chủ về nhà và thấy một đống bừa bộn.", UITheme.Warning, false);
 
         void Show(string title, string sub, Color color, bool won)
         {

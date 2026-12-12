@@ -25,10 +25,6 @@ namespace VacuumSurvivor
         [SerializeField] UnityEngine.UI.Image bossDamageTrail;
         [SerializeField] UnityEngine.UI.Text bossLabel;
 
-        static readonly Color Mint = new Color(0.59f, 0.98f, 0.83f);
-        static readonly Color BatteryWarning = new Color(1f, 0.68f, 0.61f);
-        static readonly Color DustColor = new Color(0.45f, 0.82f, 0.98f);
-
         float batteryPercent = 1f;
         float dustTarget;
         float dustDisplayed;
@@ -54,7 +50,7 @@ namespace VacuumSurvivor
         void Awake()
         {
             SetBar(dustFill, 0f);
-            dustFill.color = DustColor;
+            dustFill.color = UITheme.Honey;
             bossBar.SetActive(false);
         }
 
@@ -113,14 +109,14 @@ namespace VacuumSurvivor
             batteryHit = batteryHit && Time.unscaledTime < batteryHitUntil;
             if (low || batteryHit)
             {
-                var color = batteryHit ? BatteryWarning : BatteryColor.Red;
+                var color = batteryHit ? UITheme.Cream : UITheme.Coral;
                 color.a = low ? 0.82f + 0.18f * Mathf.Cos(Time.unscaledTime * 5f) : 1f;
                 batteryFill.color = color;
                 if (batteryIcon != null) batteryIcon.color = color;
             }
-            else if (batteryFill.color != BatteryColor.For(batteryPercent))
+            else if (batteryFill.color != UITheme.Battery(batteryPercent))
             {
-                batteryFill.color = BatteryColor.For(batteryPercent);
+                batteryFill.color = UITheme.Battery(batteryPercent);
                 if (batteryIcon != null) batteryIcon.color = Color.white;
             }
 
@@ -188,21 +184,25 @@ namespace VacuumSurvivor
             clockBossWarning = bossWarning;
             clockRoom = room;
             roomLabel.text = paused ? "TẠM DỪNG" : bossWarning ? "BOSS SẮP ĐẾN" : room.ToUpperInvariant();
-            roomLabel.color = paused || bossWarning ? BatteryColor.Yellow : Mint;
+            roomLabel.color = bossWarning && !paused ? UITheme.Warning : UITheme.Teal;
             timerLabel.text = $"{second / 60:00}:{second % 60:00}";
         }
+
+        // Divide last so a whole percentage such as 15/100 cannot round up to 16.
+        internal static int DisplayPercent(float current, float max) =>
+            max > 0f ? Mathf.CeilToInt(100f * Mathf.Clamp(current, 0f, max) / max) : 0;
 
         void OnBattery(float current, float max)
         {
             batteryPercent = max > 0f ? Mathf.Clamp01(current / max) : 0f;
             SetBar(batteryFill, batteryPercent);
-            int number = Mathf.CeilToInt(batteryPercent * 100f);
+            int number = DisplayPercent(current, max);
             bool low = batteryPercent < 0.3f;
             if (number == batteryNumber && low == batteryLow) return;
 
             batteryNumber = number;
             batteryLow = low;
-            batteryLabel.color = low ? BatteryWarning : Color.white;
+            batteryLabel.color = low ? UITheme.Warning : UITheme.Ink;
             batteryLabel.text = low ? $"PIN YẾU · {number}%" : $"PIN {number}%";
         }
 

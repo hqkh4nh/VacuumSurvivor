@@ -83,9 +83,7 @@ namespace VacuumSurvivor
             int sec = game != null ? Mathf.Max(0, (int)game.Elapsed) : 0;
             var stats = game != null && game.Player != null ? game.Player.GetComponent<PlayerStats>() : null;
             int level = stats != null ? stats.Level : 1;
-            int bat = stats != null && stats.MaxBattery > 0f
-                ? Mathf.CeilToInt(Mathf.Clamp01(stats.Battery / stats.MaxBattery) * 100f)
-                : 100;
+            int bat = stats != null ? HUD.DisplayPercent(stats.Battery, stats.MaxBattery) : 100;
             pauseSummaryText.text = $"{currentRoom}   ·   {sec / 60:00}:{sec % 60:00}   ·   Cấp {level}   ·   Pin {bat}%";
         }
 

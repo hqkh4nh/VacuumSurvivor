@@ -22,11 +22,7 @@ namespace VacuumSurvivor
         [SerializeField] SlotRef[] slots;
 
         static readonly Color OwnedFrameTint = Color.white;
-        static readonly Color EmptyFrameTint = new Color(0.30f, 0.44f, 0.47f, 0.55f);
-        static readonly Color NormalBadgeColor = new Color(0.08f, 0.22f, 0.25f, 0.95f);
-        static readonly Color MaxBadgeColor = new Color(0.86f, 0.62f, 0.16f, 0.98f);
-        static readonly Color NormalBadgeText = new Color(0.59f, 0.98f, 0.83f, 1f);
-        static readonly Color MaxBadgeText = new Color(0.11f, 0.08f, 0.06f, 1f);
+        static readonly Color EmptyFrameTint = new Color32(100, 73, 77, 116);
 
         public void Refresh(IReadOnlyList<WeaponBase> weapons)
         {
@@ -62,9 +58,9 @@ namespace VacuumSurvivor
                 {
                     bool maxed = match.Level >= match.MaxLevel;
                     slot.levelText.text = maxed ? "MAX" : $"Lv{match.Level}";
-                    slot.levelText.color = maxed ? MaxBadgeText : NormalBadgeText;
+                    slot.levelText.color = maxed ? UITheme.Ink : UITheme.Cream;
                     if (slot.badgeBg != null)
-                        slot.badgeBg.color = maxed ? MaxBadgeColor : NormalBadgeColor;
+                        slot.badgeBg.color = maxed ? UITheme.Honey : UITheme.Teal;
                 }
             }
         }
