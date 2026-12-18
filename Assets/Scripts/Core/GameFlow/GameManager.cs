@@ -21,6 +21,12 @@ namespace VacuumSurvivor
 
         public static GameManager Instance { get; private set; }
 
+        // Standalone components can run without a manager in test scenes.
+        public static bool IsPlaying => Instance == null || Instance.Current == State.Playing;
+
+        // The upgrade panel freezes time while the run is still in State.Playing.
+        public static bool AcceptsPlayerInput => IsPlaying && Time.timeScale > 0f;
+
         public State Current { get; private set; } = State.Playing;
         public float Elapsed { get; private set; }
 
@@ -44,7 +50,7 @@ namespace VacuumSurvivor
             {
                 if (player == null)
                 {
-                    var pc = FindFirstObjectByType<PlayerController>();
+                    var pc = FindAnyObjectByType<PlayerController>();
                     if (pc != null) player = pc.transform;
                 }
                 return player;
@@ -133,8 +139,12 @@ namespace VacuumSurvivor
             var cfg = levels[index];
             sliceDuration = cfg.duration;
 
-            var spawner = FindFirstObjectByType<EnemySpawner>();
-            if (spawner != null) { spawner.Reconfigure(cfg.waves, cfg.bossPrefab); spawner.ClearLive(); }
+            var spawner = FindAnyObjectByType<EnemySpawner>();
+            if (spawner != null)
+            {
+                spawner.Reconfigure(cfg.waves, cfg.bossPrefab);
+                spawner.ClearLive();
+            }
 
             var room = RoomBounds.Instance;
             if (room != null)
@@ -145,15 +155,22 @@ namespace VacuumSurvivor
                     body.position = room.ClearPosition(body.position, RoomBounds.RadiusOf(body.gameObject));
                     body.linearVelocity = Vector2.zero;
                 }
-                foreach (var pickup in FindObjectsByType<Dust>(FindObjectsSortMode.None))
-                    pickup.transform.position = room.ClearPosition(pickup.transform.position, RoomBounds.RadiusOf(pickup.gameObject));
-                foreach (var pickup in FindObjectsByType<PowerUp>(FindObjectsSortMode.None))
-                    pickup.transform.position = room.ClearPosition(pickup.transform.position, RoomBounds.RadiusOf(pickup.gameObject));
-                foreach (var dock in FindObjectsByType<ChargingDock>(FindObjectsSortMode.None))
-                    dock.transform.position = room.ClearPosition(dock.transform.position, RoomBounds.RadiusOf(dock.gameObject));
+                MoveToClearPositions(room, FindObjectsByType<Dust>());
+                MoveToClearPositions(room, FindObjectsByType<PowerUp>());
+                MoveToClearPositions(room, FindObjectsByType<ChargingDock>());
             }
 
             GameEvents.RaiseLevelChanged(index, cfg.name);
+        }
+
+        // A new layout can put furniture on top of existing pickups and docks.
+        static void MoveToClearPositions(RoomBounds room, Component[] items)
+        {
+            foreach (var item in items)
+            {
+                float radius = RoomBounds.RadiusOf(item.gameObject);
+                item.transform.position = room.ClearPosition(item.transform.position, radius);
+            }
         }
 
         public static void Restart()

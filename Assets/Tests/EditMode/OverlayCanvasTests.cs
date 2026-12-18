@@ -109,9 +109,12 @@ public class OverlayCanvasTests
             Call(overlay, "LateUpdate");
             Assert.That(Reference<GameObject>(overlay, "pause").activeSelf, Is.True);
             Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(GameManager.IsPlaying, Is.False);
+            Assert.That(GameManager.AcceptsPlayerInput, Is.False);
             Call(overlay, "Resume");
             Call(overlay, "LateUpdate");
             Assert.That(manager.Current, Is.EqualTo(GameManager.State.Playing));
+            Assert.That(GameManager.AcceptsPlayerInput, Is.True);
             Assert.That(Reference<GameObject>(overlay, "pause").activeSelf, Is.False);
             Call(overlay, "SetVolume", 0.37f);
             Assert.That(AudioListener.volume, Is.EqualTo(0.37f).Within(0.001f));

@@ -39,7 +39,7 @@ namespace VacuumSurvivor
         void TryShowNext()
         {
             if (panel == null || panel.IsOpen || pending <= 0) return;
-            if (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing) return;
+            if (!GameManager.IsPlaying) return;
             pending--;
 
             var options = UpgradeRoll.Pick(catalog, LevelOf, 3, rng);
@@ -57,50 +57,45 @@ namespace VacuumSurvivor
             levels[u] = lvl + 1;
 
             // Don't un-pause a run that ended (level-up and death on the same frame).
-            if (GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing)
+            if (GameManager.IsPlaying)
                 Time.timeScale = 1f;
             TryShowNext();
         }
 
         void ApplyEffect(UpgradeType type, float value)
         {
-            Transform p = GameManager.Instance != null ? GameManager.Instance.Player : null;
-            if (p == null) return;
+            var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
+            if (player == null) return;
 
+            var weapons = player.GetComponent<WeaponManager>();
             switch (type)
             {
-                case UpgradeType.SuctionLevel:
-                    p.GetComponent<WeaponManager>()?.UpgradeSuction();
-                    break;
+                case UpgradeType.SuctionLevel: weapons?.AcquireOrUpgrade(WeaponKind.Suction); break;
+                case UpgradeType.OrbitWeapon: weapons?.AcquireOrUpgrade(WeaponKind.Orbit); break;
+                case UpgradeType.ProjectileWeapon: weapons?.AcquireOrUpgrade(WeaponKind.Projectile); break;
+                case UpgradeType.TrailWeapon: weapons?.AcquireOrUpgrade(WeaponKind.Trail); break;
+                case UpgradeType.LaserWeapon: weapons?.AcquireOrUpgrade(WeaponKind.Laser); break;
+                case UpgradeType.PushWeapon: weapons?.AcquireOrUpgrade(WeaponKind.Push); break;
                 case UpgradeType.MaxBattery:
-                    p.GetComponent<PlayerStats>()?.AddMaxBattery(value);
+                    player.GetComponent<PlayerStats>()?.AddMaxBattery(value);
                     break;
                 case UpgradeType.MoveSpeed:
-                    { var pc = p.GetComponent<PlayerController>(); if (pc != null) pc.MoveSpeed += value; break; }
+                    if (player.TryGetComponent<PlayerController>(out var controller))
+                        controller.MoveSpeed += value;
+                    break;
                 case UpgradeType.MagnetRadius:
-                    { var m = p.GetComponent<PlayerMagnet>(); if (m != null) m.RadiusMultiplier += value; break; }
+                    if (player.TryGetComponent<PlayerMagnet>(out var magnet))
+                        magnet.RadiusMultiplier += value;
+                    break;
                 case UpgradeType.SuctionDamage:
-                    { var s = p.GetComponentInChildren<SuctionWeapon>(); if (s != null) s.DamageMultiplier += value; break; }
-                case UpgradeType.OrbitWeapon:
-                    p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Orbit);
-                    break;
-                case UpgradeType.ProjectileWeapon:
-                    p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Projectile);
-                    break;
-                case UpgradeType.TrailWeapon:
-                    p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Trail);
-                    break;
-                case UpgradeType.LaserWeapon:
-                    p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Laser);
-                    break;
-                case UpgradeType.PushWeapon:
-                    p.GetComponent<WeaponManager>()?.AcquireOrUpgrade(WeaponKind.Push);
+                    var suction = player.GetComponentInChildren<SuctionWeapon>();
+                    if (suction != null) suction.DamageMultiplier += value;
                     break;
                 case UpgradeType.Dash:
-                    p.GetComponent<PlayerController>()?.UpgradeDash(value);
+                    player.GetComponent<PlayerController>()?.UpgradeDash(value);
                     break;
                 case UpgradeType.MagnetBoost:
-                    p.GetComponent<PlayerMagnet>()?.UpgradeBoost(value);
+                    player.GetComponent<PlayerMagnet>()?.UpgradeBoost(value);
                     break;
             }
         }

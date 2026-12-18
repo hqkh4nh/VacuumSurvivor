@@ -39,7 +39,7 @@ namespace VacuumSurvivor
         /// Return every live trash to its pool so the next level starts on a clean room.
         public void ClearLive()
         {
-            foreach (var e in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
+            foreach (var e in FindObjectsByType<EnemyBase>())
             {
                 if (e.Pool != null) e.Pool.Return(e.gameObject);
                 else e.gameObject.SetActive(false);

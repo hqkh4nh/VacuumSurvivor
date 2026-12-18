@@ -82,6 +82,7 @@ public class CanvasUITests
             panel.Show(new[] { option }, index => { picked = index; calls++; });
             Assert.That(panel.IsOpen, Is.True);
             Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(GameManager.AcceptsPlayerInput, Is.False);
 
             panel.Choose(2);
             Assert.That(calls, Is.Zero);

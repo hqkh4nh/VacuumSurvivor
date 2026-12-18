@@ -572,7 +572,7 @@ namespace VacuumSurvivor.EditorTools
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
 
-            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
                 new GameObject("EventSystem",
                     typeof(UnityEngine.EventSystems.EventSystem),
                     typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));

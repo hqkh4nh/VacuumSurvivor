@@ -34,8 +34,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            bool playing = GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing;
-            if (!Owned || !playing)
+            if (!CanFire)
             {
                 if (ring != null) ring.gameObject.SetActive(false);
                 return;

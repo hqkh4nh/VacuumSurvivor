@@ -8,19 +8,18 @@ namespace VacuumSurvivor
     public class EndScreen : MonoBehaviour
     {
         [SerializeField] GameObject root;
-        [SerializeField] UnityEngine.UI.Text message;
-        [SerializeField] UnityEngine.UI.Text subtitle;
-        [SerializeField] UnityEngine.UI.Text stats;
-        [SerializeField] UnityEngine.UI.Image emblemImage;
+        [SerializeField] Text message;
+        [SerializeField] Text subtitle;
+        [SerializeField] Image emblemImage;
         [SerializeField] Sprite winEmblem;
         [SerializeField] Sprite loseEmblem;
-        [SerializeField] UnityEngine.UI.Image headerAccent;
+        [SerializeField] Image headerAccent;
         [SerializeField] GameObject newRecordBadge;
-        [SerializeField] UnityEngine.UI.Text statTime;
-        [SerializeField] UnityEngine.UI.Text statKills;
-        [SerializeField] UnityEngine.UI.Text statDust;
-        [SerializeField] UnityEngine.UI.Text statLevel;
-        [SerializeField] UnityEngine.UI.Text statScore;
+        [SerializeField] Text statTime;
+        [SerializeField] Text statKills;
+        [SerializeField] Text statDust;
+        [SerializeField] Text statLevel;
+        [SerializeField] Text statScore;
 
         void Awake() => root.SetActive(false);
 
@@ -56,14 +55,14 @@ namespace VacuumSurvivor
             }
 
             root.SetActive(true);
-            if (won && root.TryGetComponent<UnityEngine.UI.Image>(out var shade))
+            if (won && root.TryGetComponent<Image>(out var shade))
                 StartCoroutine(Sunrise(shade));
             PopulateStats(won);
             PanelEntrance.Play(root, 0.28f);
-            root.GetComponentInChildren<UnityEngine.UI.Button>()?.Select();
+            root.GetComponentInChildren<Button>()?.Select();
         }
 
-        static System.Collections.IEnumerator Sunrise(UnityEngine.UI.Image shade)
+        static System.Collections.IEnumerator Sunrise(Image shade)
         {
             Color night = shade.color;
             Color dawn = new Color(1f, 0.78f, 0.53f, 0.54f);
@@ -80,7 +79,6 @@ namespace VacuumSurvivor
             var t = RunTracker.Instance;
             if (t == null)
             {
-                if (stats != null) stats.text = "";
                 if (newRecordBadge != null) newRecordBadge.SetActive(false);
                 return;
             }
@@ -101,13 +99,6 @@ namespace VacuumSurvivor
                 // and beats any previous second-place entry.
                 bool isRecord = score > 0 && top.Count > 0 && score >= top[0].score && (top.Count == 1 || score > top[1].score);
                 newRecordBadge.SetActive(isRecord);
-            }
-
-            if (stats != null && stats.gameObject.activeInHierarchy)
-            {
-                stats.text = $"Thời gian: {sec / 60:00}:{sec % 60:00}    Rác dọn: {s.kills}\n" +
-                             $"Bụi đã nhặt: {s.dust * 12} g    Cấp: {t.Level}\n" +
-                             $"Điểm: {score}";
             }
         }
 

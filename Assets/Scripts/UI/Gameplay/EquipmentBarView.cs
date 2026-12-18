@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,11 +11,11 @@ namespace VacuumSurvivor
         public struct SlotRef
         {
             public WeaponKind kind;
-            public UnityEngine.UI.Image frameImage;
-            public UnityEngine.UI.Image iconImage;
+            public Image frameImage;
+            public Image iconImage;
             public GameObject levelBadge;
-            public UnityEngine.UI.Image badgeBg;
-            public UnityEngine.UI.Text levelText;
+            public Image badgeBg;
+            public Text levelText;
         }
 
         [SerializeField] SlotRef[] slots;
@@ -24,23 +23,13 @@ namespace VacuumSurvivor
         static readonly Color OwnedFrameTint = Color.white;
         static readonly Color EmptyFrameTint = new Color32(100, 73, 77, 116);
 
-        public void Refresh(IReadOnlyList<WeaponBase> weapons)
+        public void Refresh(WeaponManager weapons)
         {
             if (slots == null || weapons == null) return;
 
-            for (int i = 0; i < slots.Length; i++)
+            foreach (var slot in slots)
             {
-                var slot = slots[i];
-                WeaponBase match = null;
-                for (int w = 0; w < weapons.Count; w++)
-                {
-                    if (weapons[w] != null && weapons[w].Kind == slot.kind)
-                    {
-                        match = weapons[w];
-                        break;
-                    }
-                }
-
+                var match = weapons.GetWeapon(slot.kind);
                 bool owned = match != null && match.Owned;
                 if (slot.frameImage != null)
                     slot.frameImage.color = owned ? OwnedFrameTint : EmptyFrameTint;

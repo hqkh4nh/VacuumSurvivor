@@ -1,55 +1,29 @@
-using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Holds the robot's weapons. New weapons are acquired, then levelled, through here by kind, so
-    /// the HUD and other systems get a single notification point.
+    /// Keeps the robot's weapons available to upgrades and the equipment bar.
     public class WeaponManager : MonoBehaviour
     {
-        readonly List<WeaponBase> weapons = new List<WeaponBase>();
-        SuctionWeapon suction;
+        WeaponBase[] weapons;
 
-        public SuctionWeapon Suction => suction;
-        public IReadOnlyList<WeaponBase> Weapons => weapons;
+        void Awake() => weapons = GetComponentsInChildren<WeaponBase>(true);
 
-        void Awake()
+        public WeaponBase GetWeapon(WeaponKind kind)
         {
-            weapons.Clear();
-            weapons.AddRange(GetComponentsInChildren<WeaponBase>(true));
-            foreach (var w in weapons)
-                if (w is SuctionWeapon s) suction = s;
+            foreach (var weapon in weapons)
+                if (weapon != null && weapon.Kind == kind) return weapon;
+            return null;
         }
 
-        void Start() => GameEvents.RaiseWeapons(Summary());
-
-        /// First pick of a weapon's upgrade card acquires it; later picks level it up to its max.
         public void AcquireOrUpgrade(WeaponKind kind)
         {
-            foreach (var w in weapons)
-            {
-                if (w.Kind != kind) continue;
-                if (!w.Owned) w.Owned = true;
-                else w.LevelUp();
-                break;
-            }
-            GameEvents.RaiseWeapons(Summary());
-        }
+            var weapon = GetWeapon(kind);
+            if (weapon == null) return;
 
-        public void UpgradeSuction() => AcquireOrUpgrade(WeaponKind.Suction);
-
-        public string Summary()
-        {
-            var sb = new StringBuilder();
-            foreach (var w in weapons)
-            {
-                if (!w.Owned) continue;
-                if (sb.Length > 0) sb.Append("  ");
-                string name = w.Data != null ? w.Data.weaponName : w.Kind.ToString();
-                sb.Append(name).Append(" Lv").Append(w.Level);
-            }
-            return sb.ToString();
+            if (weapon.Owned) weapon.LevelUp();
+            else weapon.Owned = true;
+            GameEvents.RaiseWeapons();
         }
     }
 }

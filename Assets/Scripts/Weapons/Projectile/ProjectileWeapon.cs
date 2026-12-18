@@ -32,8 +32,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            bool playing = GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing;
-            if (!Owned || !playing || pool == null || Time.timeScale == 0f) return;
+            if (!CanFire || pool == null || Time.timeScale == 0f) return;
 
             cooldownLeft = Mathf.Max(0f, cooldownLeft - Time.deltaTime);
             if (cooldownLeft > 0f) return;

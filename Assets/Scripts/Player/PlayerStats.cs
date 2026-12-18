@@ -37,7 +37,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            if (!IsPlaying) return;
+            if (!GameManager.IsPlaying) return;
             battery.Tick(Time.deltaTime, drainPerSecond);
             GameEvents.RaiseBattery(battery.Current, battery.Max);
             if (battery.IsDead) Die();
@@ -47,7 +47,7 @@ namespace VacuumSurvivor
 
         internal bool TryTakeContactDamage(float amount)
         {
-            if (!IsPlaying || (controller != null && controller.IsDashing) ||
+            if (!GameManager.IsPlaying || (controller != null && controller.IsDashing) ||
                 Time.time - lastHitTime < invulnerability) return false;
             lastHitTime = Time.time;
             battery.Damage(amount);
@@ -90,9 +90,6 @@ namespace VacuumSurvivor
             GameEvents.RaiseDust(progress.Dust, progress.DustForNext);
             for (int i = 0; i < gained; i++) GameEvents.RaisePlayerLevel(progress.Level);
         }
-
-        static bool IsPlaying =>
-            GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing;
 
         void Die()
         {

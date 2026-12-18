@@ -1,4 +1,4 @@
-using System;
+using UnityEngine.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,12 +7,11 @@ namespace VacuumSurvivor
     /// Square skill slot with vertical cooldown fill, active pulse, ready flash, and optional click trigger.
     public sealed class SkillSlotView : MonoBehaviour
     {
-        [SerializeField] UnityEngine.UI.Image iconImage;
-        [SerializeField] UnityEngine.UI.Image cooldownFill;
-        [SerializeField] UnityEngine.UI.Image activeBorder;
-        [SerializeField] UnityEngine.UI.Text timerText;
-        [SerializeField] UnityEngine.UI.Text keyBadgeText;
-        [SerializeField] UnityEngine.UI.Button triggerButton;
+        [SerializeField] Image iconImage;
+        [SerializeField] Image cooldownFill;
+        [SerializeField] Image activeBorder;
+        [SerializeField] Text timerText;
+        [SerializeField] Button triggerButton;
 
         static readonly Color CooldownMaskColor = new Color32(57, 38, 51, 192);
         static readonly Color ActiveMaskColor = new Color32(49, 177, 149, 84);
@@ -31,9 +30,9 @@ namespace VacuumSurvivor
         {
             if (cooldownFill != null)
             {
-                cooldownFill.type = UnityEngine.UI.Image.Type.Filled;
-                cooldownFill.fillMethod = UnityEngine.UI.Image.FillMethod.Vertical;
-                cooldownFill.fillOrigin = (int)UnityEngine.UI.Image.OriginVertical.Bottom;
+                cooldownFill.type = Image.Type.Filled;
+                cooldownFill.fillMethod = Image.FillMethod.Vertical;
+                cooldownFill.fillOrigin = (int)Image.OriginVertical.Bottom;
                 cooldownFill.fillAmount = 0f;
                 cooldownFill.raycastTarget = false;
             }
@@ -52,16 +51,11 @@ namespace VacuumSurvivor
             if (activeBorder != null) activeBorder.enabled = false;
         }
 
-        public void BindAction(Action onClick)
+        public void BindAction(UnityAction onClick)
         {
             if (triggerButton == null) return;
             triggerButton.onClick.RemoveAllListeners();
-            if (onClick != null) triggerButton.onClick.AddListener(() => onClick());
-        }
-
-        public void SetKeyLabel(string label)
-        {
-            if (keyBadgeText != null) keyBadgeText.text = label;
+            if (onClick != null) triggerButton.onClick.AddListener(onClick);
         }
 
         /// Updates vertical fill, countdown label, and active/ready visual feedback.

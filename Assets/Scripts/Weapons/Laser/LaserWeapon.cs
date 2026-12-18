@@ -55,8 +55,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            bool playing = GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing;
-            if (!Owned || !playing) { HideBeams(); return; }
+            if (!CanFire) { HideBeams(); return; }
 
             LaserTuning t = LaserStats.For(damage, cycle, beams, range, Level);
 

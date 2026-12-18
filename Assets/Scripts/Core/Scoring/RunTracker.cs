@@ -13,9 +13,8 @@ namespace VacuumSurvivor
         float seconds;
 
         public RunStats Last { get; private set; }
-        public bool Won { get; private set; }
         public int Level { get; private set; }
-        public bool HasResult { get; private set; }
+        bool hasResult;
 
         void Awake()
         {
@@ -46,11 +45,10 @@ namespace VacuumSurvivor
 
         public void FinishRun(bool won)
         {
-            if (HasResult) return;
-            Won = won;
+            if (hasResult) return;
             Level = PlayerLevel();
             Last = new RunStats { dust = dust, kills = kills, seconds = Mathf.FloorToInt(seconds) };
-            HasResult = true;
+            hasResult = true;
 
             var entry = new HighScoreEntry
             {

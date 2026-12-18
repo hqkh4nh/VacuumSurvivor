@@ -11,7 +11,7 @@ namespace VacuumSurvivor
         public static event Action<int> DustCollected;
         public static event Action DockEngaged;
         public static event Action<int> PlayerLevelChanged;        // new level
-        public static event Action<string> WeaponsChanged;         // summary of owned weapons + levels
+        public static event Action WeaponsChanged;
         public static event Action Won;
         public static event Action Lost;
         public static event Action BossPhase;                      // survival over, boss incoming
@@ -27,7 +27,7 @@ namespace VacuumSurvivor
         public static void RaiseDustCollected(int amount) => DustCollected?.Invoke(amount);
         public static void RaiseDockEngaged() => DockEngaged?.Invoke();
         public static void RaisePlayerLevel(int level) => PlayerLevelChanged?.Invoke(level);
-        public static void RaiseWeapons(string summary) => WeaponsChanged?.Invoke(summary);
+        public static void RaiseWeapons() => WeaponsChanged?.Invoke();
         public static void RaiseWon() => Won?.Invoke();
         public static void RaiseLost() => Lost?.Invoke();
         public static void RaiseBossPhase() => BossPhase?.Invoke();

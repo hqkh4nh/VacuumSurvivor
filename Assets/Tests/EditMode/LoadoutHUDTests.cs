@@ -48,10 +48,52 @@ public class LoadoutHUDTests
             var equip = (EquipmentBarView)so.FindProperty("equipmentBar").objectReferenceValue;
             Assert.That(equip, Is.Not.Null);
             Assert.That(new SerializedObject(equip).FindProperty("slots").arraySize, Is.EqualTo(6));
-            Assert.That(root.transform.Find("WeaponsPlate").gameObject.activeSelf, Is.False);
+            Assert.That(equip.gameObject.activeInHierarchy, Is.True);
+            Assert.That(root.transform.Find("WeaponsPlate"), Is.Null);
         }
         finally
         {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    [Test]
+    public void Equipment_bar_updates_when_a_weapon_is_acquired_and_levelled()
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        var player = new GameObject("Equipment test");
+        var data = ScriptableObject.CreateInstance<WeaponData>();
+        var hud = root.GetComponent<HUD>();
+        try
+        {
+            data.maxLevel = 3;
+            player.AddComponent<TrailWeapon>().Data = data;
+            var weapons = player.AddComponent<WeaponManager>();
+            Call(weapons, "Awake");
+            Set(hud, "weaponManager", weapons);
+            Call(hud, "OnEnable");
+            Call(hud, "RefreshEquipment");
+
+            var bar = root.GetComponentInChildren<EquipmentBarView>();
+            var slots = (EquipmentBarView.SlotRef[])typeof(EquipmentBarView).GetField("slots", Private).GetValue(bar);
+            var slot = System.Array.Find(slots, s => s.kind == WeaponKind.Trail);
+            Assert.That(slot.iconImage.enabled, Is.False);
+            Assert.That(slot.levelBadge.activeSelf, Is.False);
+
+            weapons.AcquireOrUpgrade(WeaponKind.Trail);
+            Assert.That(slot.iconImage.enabled, Is.True);
+            Assert.That(slot.levelBadge.activeSelf, Is.True);
+            Assert.That(slot.levelText.text, Is.EqualTo("Lv1"));
+            weapons.AcquireOrUpgrade(WeaponKind.Trail);
+            Assert.That(slot.levelText.text, Is.EqualTo("Lv2"));
+            weapons.AcquireOrUpgrade(WeaponKind.Trail);
+            Assert.That(slot.levelText.text, Is.EqualTo("MAX"));
+        }
+        finally
+        {
+            Call(hud, "OnDisable");
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(data);
             PrefabUtility.UnloadPrefabContents(root);
         }
     }

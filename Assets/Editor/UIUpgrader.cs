@@ -209,9 +209,7 @@ namespace VacuumSurvivor.EditorTools
                     }
                 }
 
-                // 3. Hide old cramped WeaponsPlate
-                var oldWeapons = root.transform.Find("WeaponsPlate");
-                if (oldWeapons != null) oldWeapons.gameObject.SetActive(false);
+                RemoveChildIfExists(root.transform, "WeaponsPlate");
 
                 // 4. Create EquipmentBar (Top-Left below StatusPlate, 6 compact icon slots)
                 RemoveChildIfExists(root.transform, "EquipmentBar");
@@ -483,7 +481,6 @@ namespace VacuumSurvivor.EditorTools
             so.FindProperty("cooldownFill").objectReferenceValue = fillImg;
             so.FindProperty("activeBorder").objectReferenceValue = borderImg;
             so.FindProperty("timerText").objectReferenceValue = timerTxt;
-            so.FindProperty("keyBadgeText").objectReferenceValue = keyTxt;
             so.FindProperty("triggerButton").objectReferenceValue = btn;
             so.ApplyModifiedPropertiesWithoutUndo();
             return view;
@@ -720,15 +717,10 @@ namespace VacuumSurvivor.EditorTools
                     LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 19, TextCream, Color.white,
                     new Vector2(142f, -220f), new Vector2(264f, 56f), endScreen.ReturnToMenu, 22f);
 
-                // Hidden legacy Stats text for compatibility
-                var legacyStats = CreateText(cardGo.transform, "Stats", "", font, 14, FontStyle.Normal, TextMuted, TextAnchor.MiddleCenter, false);
-                legacyStats.gameObject.SetActive(false);
-
                 var so = new SerializedObject(endScreen);
                 so.FindProperty("root").objectReferenceValue = rootPanel.gameObject;
                 so.FindProperty("message").objectReferenceValue = msgTxt;
                 so.FindProperty("subtitle").objectReferenceValue = subTxt;
-                so.FindProperty("stats").objectReferenceValue = legacyStats;
                 so.FindProperty("emblemImage").objectReferenceValue = emblemImg;
                 so.FindProperty("winEmblem").objectReferenceValue = winEmblem;
                 so.FindProperty("loseEmblem").objectReferenceValue = loseEmblem;

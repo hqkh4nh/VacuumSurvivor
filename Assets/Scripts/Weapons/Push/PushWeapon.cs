@@ -43,8 +43,11 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            bool playing = GameManager.Instance == null || GameManager.Instance.Current == GameManager.State.Playing;
-            if (!Owned || !playing) { if (ring != null) ring.gameObject.SetActive(false); return; }
+            if (!CanFire)
+            {
+                if (ring != null) ring.gameObject.SetActive(false);
+                return;
+            }
 
             PushTuning t = PushStats.For(damage, knockback, cycle, radius, Level);
             AnimatePulse(t.Radius);

@@ -9,7 +9,6 @@ namespace VacuumSurvivor
         [SerializeField] bool canSplit = true;
         [SerializeField] GameObject childPrefab;
 
-        public bool CanSplit { get => canSplit; set => canSplit = value; }
         public GameObject ChildPrefab { get => childPrefab; set => childPrefab = value; }
 
         protected override void Die()

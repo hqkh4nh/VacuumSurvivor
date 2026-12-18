@@ -11,14 +11,14 @@ namespace VacuumSurvivor
 
         [SerializeField] GameObject pause;
         [SerializeField] RectTransform pauseCard;
-        [SerializeField] UnityEngine.UI.Button resume;
-        [SerializeField] UnityEngine.UI.Slider volume;
-        [SerializeField] UnityEngine.UI.Text volumeValue;
-        [SerializeField] UnityEngine.UI.Text pauseSummaryText;
-        [SerializeField] UnityEngine.UI.Button pauseHudButton;
+        [SerializeField] Button resume;
+        [SerializeField] Slider volume;
+        [SerializeField] Text volumeValue;
+        [SerializeField] Text pauseSummaryText;
+        [SerializeField] Button pauseHudButton;
         [SerializeField] RectTransform marker;
         [SerializeField] RectTransform arrow;
-        [SerializeField] UnityEngine.UI.Image dockIcon;
+        [SerializeField] Image dockIcon;
 
         RectTransform hud;
         DockSpawner docks;

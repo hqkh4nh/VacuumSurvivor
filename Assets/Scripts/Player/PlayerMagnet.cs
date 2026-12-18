@@ -20,7 +20,6 @@ namespace VacuumSurvivor
         public float BoostCooldownDuration => boostCooldown;
         public float BoostRemaining => Mathf.Max(0f, boostUntil - Time.time);
         public float BoostCooldownRemaining => Mathf.Max(0f, boostReadyAt - Time.time);
-        public float BoostCooldown => boostCooldown;
 
         int pickupMask;
         PlayerStats stats;
@@ -39,9 +38,7 @@ namespace VacuumSurvivor
         /// Activates the temporary suction boost if off cooldown.
         public bool TryTriggerBoost()
         {
-            if (Time.timeScale == 0f ||
-                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing))
-                return false;
+            if (!GameManager.AcceptsPlayerInput) return false;
             if (BoostCooldownRemaining > 0f || BoostRemaining > 0f) return false;
 
             boostUntil = Time.time + boostDuration;
@@ -58,8 +55,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            if (Time.timeScale == 0f ||
-                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing)) return;
+            if (!GameManager.AcceptsPlayerInput) return;
 
             if (Keyboard.current?.eKey.wasPressedThisFrame == true) TryTriggerBoost();
 

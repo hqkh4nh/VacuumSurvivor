@@ -87,7 +87,7 @@ namespace VacuumSurvivor
                     stats.AddBattery(batteryAmount);
                     break;
                 case PowerUpKind.Magnet:
-                    foreach (var d in Object.FindObjectsByType<Dust>(FindObjectsSortMode.None))
+                    foreach (var d in Object.FindObjectsByType<Dust>())
                     {
                         if (!d.gameObject.activeInHierarchy) continue;
                         stats.AddDust(d.Value);

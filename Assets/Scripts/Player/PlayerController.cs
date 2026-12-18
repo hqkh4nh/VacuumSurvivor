@@ -19,7 +19,6 @@ namespace VacuumSurvivor
         public float MoveSpeed { get => moveSpeed; set => moveSpeed = value; }
         public float DashCooldownDuration => dashCooldown;
         public float DashCooldownRemaining => Mathf.Max(0f, dashReadyAt - Time.time);
-        public float DashCooldown => dashCooldown;
         public bool IsDashing { get; private set; }
 
         Rigidbody2D rb;
@@ -70,8 +69,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
-            if (Time.timeScale == 0f ||
-                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing)) return;
+            if (!GameManager.AcceptsPlayerInput) return;
 
             input = ReadMove();
             if (input.sqrMagnitude > 0.01f) Facing = input.normalized;
@@ -81,9 +79,7 @@ namespace VacuumSurvivor
         /// Triggers a dash in the current facing direction if ready and not rooted.
         public bool TryDash()
         {
-            if (Time.timeScale == 0f ||
-                (GameManager.Instance != null && GameManager.Instance.Current != GameManager.State.Playing))
-                return false;
+            if (!GameManager.AcceptsPlayerInput) return false;
             if (DashCooldownRemaining > 0f || dashTimeLeft > 0f || Time.time < rootedUntil)
                 return false;
 
