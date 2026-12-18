@@ -19,6 +19,7 @@ namespace VacuumSurvivor
         Transform player;
 
         public int ActiveCount => activeCount;
+        internal EnemyBase Boss { get; private set; }
 
         public void Configure(WaveData waveData, GameObject[] prefabs, GameObject boss = null)
         {
@@ -33,6 +34,7 @@ namespace VacuumSurvivor
             waves = waveData;
             bossPrefab = boss;
             bossPhase = false;
+            Boss = null;
             timer = 0f;
         }
 
@@ -83,7 +85,7 @@ namespace VacuumSurvivor
             if (player == null && GameManager.Instance != null) player = GameManager.Instance.Player;
             Vector2 position = player != null ? RingPosition(RoomBounds.RadiusOf(bossPrefab)) : Vector2.zero;
             if (RoomBounds.Instance != null) position = RoomBounds.Instance.ClearPosition(position, RoomBounds.RadiusOf(bossPrefab));
-            Instantiate(bossPrefab, position, Quaternion.identity);
+            Boss = Instantiate(bossPrefab, position, Quaternion.identity).GetComponent<EnemyBase>();
         }
 
         void OnEnemyReturned(EnemyBase enemy)

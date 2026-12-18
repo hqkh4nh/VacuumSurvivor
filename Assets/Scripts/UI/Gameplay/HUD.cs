@@ -37,6 +37,7 @@ namespace VacuumSurvivor
         bool clockBossWarning;
         int batteryNumber = -1;
         bool batteryLow;
+        bool showingGodMode;
         PlayerController controller;
         PlayerMagnet magnet;
         ProjectileWeapon water;
@@ -167,12 +168,13 @@ namespace VacuumSurvivor
             SetBar(batteryFill, batteryPercent);
             int number = DisplayPercent(current, max);
             bool low = batteryPercent < 0.3f;
-            if (number == batteryNumber && low == batteryLow) return;
+            if (number == batteryNumber && low == batteryLow && showingGodMode == GameManager.GodMode) return;
 
             batteryNumber = number;
             batteryLow = low;
-            batteryLabel.color = low ? UITheme.Warning : UITheme.Ink;
-            batteryLabel.text = low ? $"PIN YẾU · {number}%" : $"PIN {number}%";
+            showingGodMode = GameManager.GodMode;
+            batteryLabel.color = showingGodMode ? UITheme.Teal : low ? UITheme.Warning : UITheme.Ink;
+            batteryLabel.text = showingGodMode ? "GOD MODE" : low ? $"PIN YẾU · {number}%" : $"PIN {number}%";
         }
 
         void OnPlayerHurt() => batteryHitUntil = Time.unscaledTime + 0.17f;

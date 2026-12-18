@@ -33,6 +33,12 @@ namespace VacuumSurvivor
         bool bossPhase;
         public bool BossPhase => bossPhase;
 
+        [Tooltip("1: Lên cấp · 2: Đầy pin · 3: Bật/tắt bất tử\n4: Đến 02:00 · 5: Gọi boss · 6: Hạ boss")]
+        [SerializeField] bool enableDemoMode;
+        bool godMode;
+        internal static bool GodMode => Instance != null && Instance.enableDemoMode && Instance.godMode;
+        internal bool UsedDemoShortcuts { get; private set; }
+
         [SerializeField] float sliceDuration = 180f;
         public float SliceDuration { get => sliceDuration; set => sliceDuration = value; }
 
@@ -77,6 +83,7 @@ namespace VacuumSurvivor
 
         void Update()
         {
+            if (!enableDemoMode) godMode = false;
             // The between-level banner runs on unscaled time so it is unaffected by any timeScale.
             if (Current == State.Transition)
             {
@@ -91,6 +98,9 @@ namespace VacuumSurvivor
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) TogglePause();
             if (Current != State.Playing) return;
             Elapsed += Time.deltaTime;
+            if (enableDemoMode && AcceptsPlayerInput && Keyboard.current != null)
+                HandleDemoKeys(Keyboard.current);
+
             // Surviving the slice no longer wins outright: it summons the boss, and only killing
             // the boss wins.
             if (!bossPhase && SliceClock.IsCleared(Elapsed, sliceDuration))
@@ -98,6 +108,36 @@ namespace VacuumSurvivor
                 bossPhase = true;
                 GameEvents.RaiseBossPhase();
             }
+        }
+
+        void HandleDemoKeys(Keyboard keyboard)
+        {
+            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.digit2Key.wasPressedThisFrame)
+            {
+                if (Player == null || !Player.TryGetComponent<PlayerStats>(out var stats)) return;
+                if (keyboard.digit1Key.wasPressedThisFrame)
+                    stats.AddDust(stats.DustForNext - stats.Dust);
+                else
+                    stats.RechargeFull();
+            }
+            else if (keyboard.digit3Key.wasPressedThisFrame)
+                godMode = !godMode;
+            else if (keyboard.digit4Key.wasPressedThisFrame && !bossPhase && Elapsed < 120f)
+                Elapsed = 120f;
+            else if (keyboard.digit5Key.wasPressedThisFrame && !bossPhase)
+                Elapsed = sliceDuration;
+            else if (keyboard.digit6Key.wasPressedThisFrame && bossPhase)
+            {
+                var spawner = FindAnyObjectByType<EnemySpawner>();
+                if (spawner == null || spawner.Boss == null) return;
+                // Killing the final boss saves the run synchronously.
+                UsedDemoShortcuts = true;
+                spawner.Boss.TakeDamage(spawner.Boss.Data.maxHealth);
+                return;
+            }
+            else return;
+
+            UsedDemoShortcuts = true;
         }
 
         public void TogglePause()

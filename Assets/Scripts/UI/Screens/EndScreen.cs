@@ -97,7 +97,8 @@ namespace VacuumSurvivor
                 var top = SaveSystem.Load();
                 // RunTracker saves before raising Won/Lost, so a strict new record sits at top[0]
                 // and beats any previous second-place entry.
-                bool isRecord = score > 0 && top.Count > 0 && score >= top[0].score && (top.Count == 1 || score > top[1].score);
+                bool demo = GameManager.Instance != null && GameManager.Instance.UsedDemoShortcuts;
+                bool isRecord = !demo && score > 0 && top.Count > 0 && score >= top[0].score && (top.Count == 1 || score > top[1].score);
                 newRecordBadge.SetActive(isRecord);
             }
         }

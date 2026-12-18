@@ -49,6 +49,7 @@ namespace VacuumSurvivor
             Level = PlayerLevel();
             Last = new RunStats { dust = dust, kills = kills, seconds = Mathf.FloorToInt(seconds) };
             hasResult = true;
+            if (GameManager.Instance != null && GameManager.Instance.UsedDemoShortcuts) return;
 
             var entry = new HighScoreEntry
             {

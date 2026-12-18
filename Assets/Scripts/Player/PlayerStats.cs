@@ -38,7 +38,7 @@ namespace VacuumSurvivor
         void Update()
         {
             if (!GameManager.IsPlaying) return;
-            battery.Tick(Time.deltaTime, drainPerSecond);
+            if (!GameManager.GodMode) battery.Tick(Time.deltaTime, drainPerSecond);
             GameEvents.RaiseBattery(battery.Current, battery.Max);
             if (battery.IsDead) Die();
         }
@@ -47,7 +47,7 @@ namespace VacuumSurvivor
 
         internal bool TryTakeContactDamage(float amount)
         {
-            if (!GameManager.IsPlaying || (controller != null && controller.IsDashing) ||
+            if (!GameManager.IsPlaying || GameManager.GodMode || (controller != null && controller.IsDashing) ||
                 Time.time - lastHitTime < invulnerability) return false;
             lastHitTime = Time.time;
             battery.Damage(amount);
