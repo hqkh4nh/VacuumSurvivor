@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Smooth unscaled hover, focus, and press scale feedback for uGUI buttons.
+    /// Đổi kích thước nút theo rê chuột, chọn bằng bàn phím hoặc nhấn giữ. Hiệu ứng vẫn chạy khi trận tạm dừng.
     [RequireComponent(typeof(Selectable))]
     public sealed class UIButtonFeedback : MonoBehaviour,
         IPointerEnterHandler, IPointerExitHandler,
@@ -33,6 +33,7 @@ namespace VacuumSurvivor
             transform.localScale = baseScale;
         }
 
+        // Nút bị khóa trở về kích thước gốc. Khi nhiều trạng thái trùng nhau, ưu tiên trạng thái đang nhấn.
         void Update()
         {
             bool active = selectable == null || selectable.interactable;
@@ -42,6 +43,7 @@ namespace VacuumSurvivor
             transform.localScale = Vector3.Lerp(transform.localScale, target, t);
         }
 
+        // Các sự kiện chỉ cập nhật cờ để Update nội suy kích thước liên tục, tránh nhảy đột ngột.
         public void OnPointerEnter(PointerEventData eventData) => hovered = true;
         public void OnPointerExit(PointerEventData eventData) { hovered = false; pressed = false; }
         public void OnPointerDown(PointerEventData eventData)

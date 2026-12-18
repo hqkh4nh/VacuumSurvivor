@@ -4,8 +4,10 @@ using UnityEditor;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra những lỗi nhìn thấy trực tiếp trên thẻ nâng cấp bằng dữ liệu ảnh và bố cục của prefab.
 public class UpgradeCardAssetTests
 {
+    // Đọc điểm ảnh trong nền thẻ để bắt lỗi phần giữa bị trong suốt hoặc tối.
     [TestCase("CardFrame")]
     public void Card_PNG_has_an_opaque_light_center(string name)
     {
@@ -24,6 +26,7 @@ public class UpgradeCardAssetTests
         finally { Object.DestroyImmediate(texture); }
     }
 
+    // Kiểm tra khoảng cách giữa thẻ và lớp nền vì ảnh đúng vẫn có thể bị UI khác che.
     [Test]
     public void Upgrade_cards_have_a_small_gap_and_no_concealing_background_layers()
     {
@@ -44,6 +47,7 @@ public class UpgradeCardAssetTests
             previous = rect;
         }
     }
+    // Rê chuột phải làm hiện viền vàng quanh thẻ và giữ nguyên phần nền bên trong.
     [Test]
     public void Hover_uses_an_authored_gold_border_around_the_same_filled_card()
     {

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
+    // Quản lý bảng tạm dừng, âm lượng và mũi tên dẫn tới đế sạc. GameManager vẫn quyết định trạng thái trận.
     public sealed class GameplayOverlay : MonoBehaviour
     {
         const string VolumeKey = "VacuumSurvivor.MasterVolume";
@@ -35,7 +36,7 @@ namespace VacuumSurvivor
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
             volume.SetValueWithoutNotify(AudioListener.volume);
             UpdateVolumeLabel();
-            // Only bind at runtime if the prefab did not already wire a persistent click listener.
+            // Chỉ nối nút bằng code nếu prefab chưa gắn hành động, tránh một lần bấm vừa dừng vừa tiếp tục.
             if (pauseHudButton != null && pauseHudButton.onClick.GetPersistentEventCount() == 0)
                 pauseHudButton.onClick.AddListener(TogglePause);
         }
@@ -62,6 +63,7 @@ namespace VacuumSurvivor
             GameManager.Restart();
         }
 
+        // AudioListener nhận tỉ lệ từ 0 đến 1. Cập nhật thanh trượt mà không phát sự kiện ngược về SetVolume.
         public void SetVolume(float value)
         {
             AudioListener.volume = Mathf.Clamp01(value);
@@ -76,6 +78,7 @@ namespace VacuumSurvivor
                 volumeValue.text = $"{Mathf.RoundToInt(AudioListener.volume * 100f)}%";
         }
 
+        // Bảng tạm dừng dùng thời gian của phòng đang chơi. Màn kết quả dùng tổng thời gian từ RunTracker.
         void UpdatePauseSummary()
         {
             if (pauseSummaryText == null) return;
@@ -94,6 +97,7 @@ namespace VacuumSurvivor
             SceneManager.LoadScene("MainMenu");
         }
 
+        // Đọc trạng thái sau Update để phản ánh cả phím Esc và nút trên HUD. Chỉ chạy hiệu ứng khi vừa mở bảng.
         void LateUpdate()
         {
             var game = GameManager.Instance;
@@ -130,17 +134,21 @@ namespace VacuumSurvivor
             if (marker.gameObject.activeSelf != canShow) marker.gameObject.SetActive(canShow);
         }
 
+        // Đổi vị trí đế sang tọa độ màn hình chuẩn hóa. Nếu cả hai trục đều trong khoảng 0 đến 1 thì đã thấy đế.
         bool PlaceMarker(Transform dock)
         {
             var view = worldCamera.WorldToViewportPoint(dock.position);
             if (view.x >= 0f && view.x <= 1f && view.y >= 0f && view.y <= 1f) return false;
 
+            // Lấy hướng từ tâm HUD đến đế. Chừa lề ngang 95 và dọc 100 theo đơn vị Canvas để biểu tượng không bị cắt.
             Vector2 direction = Vector2.Scale((Vector2)view - Vector2.one * 0.5f, hud.rect.size);
             Vector2 edge = Vector2.Max(hud.rect.size * 0.5f - new Vector2(95f, 100f), Vector2.one);
+            // Chia hai tọa độ cho cùng một hệ số để giữ hướng và đưa điểm đến đúng cạnh khung giới hạn.
             float scale = Mathf.Max(Mathf.Abs(direction.x) / edge.x, Mathf.Abs(direction.y) / edge.y);
             marker.anchoredPosition = direction / scale;
             Vector2 tip = direction.normalized;
             arrow.anchoredPosition = tip * 40f;
+            // Atan2 đo từ trục X. Trừ 90 độ vì hình mũi tên gốc hướng lên.
             arrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(tip.y, tip.x) * Mathf.Rad2Deg - 90f);
             if (dock.TryGetComponent<SpriteRenderer>(out var renderer))
                 dockIcon.sprite = renderer.sprite;

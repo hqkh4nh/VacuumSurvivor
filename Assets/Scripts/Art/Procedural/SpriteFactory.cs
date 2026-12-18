@@ -4,16 +4,12 @@ namespace VacuumSurvivor
 {
     public enum SpriteKind { Robot, DustBunny, Breadcrumb, HairClump, Cat, DustMote, Dock, Led, Ring, Broom, Droplet, Vacuum, Sock, Lego, Puddle, Cord, MopTrail, Battery, Magnet, Bomb }
 
-    /// Builds the whole game's look at runtime: one shared flat-shading model over a distinct
-    /// silhouette per entity, so the project needs no imported art and keeps the "moonlit" mood.
+    /// Tạo sprite từ các hình cơ bản cho những nơi còn gọi Build. Sprite PNG gắn trực tiếp trong prefab được Unity nạp riêng.
     public static class SpriteFactory
     {
         const int PixelsPerUnit = 64;
 
-        /// Turns a coverage mask (row-major, 0..1) into shaded pixels under one fixed light: the top
-        /// 40% is tinted toward moonlight, the bottom 12% is darkened, and the silhouette edge is
-        /// inked. Hard bands, not a gradient - that flat 2-tone is what reads as drawn rather than
-        /// rendered. Every generated sprite goes through this so the whole set matches.
+        /// Mỗi phần tử mask biểu diễn độ phủ của một điểm ảnh. Phần trên 40% sáng hơn, 12% dưới tối hơn và biên dùng màu mực.
         public static Color[] Shade(float[] mask, int px, Color body)
         {
             var outp = new Color[px * px];
@@ -42,6 +38,7 @@ namespace VacuumSurvivor
         static readonly Color Moonlight = Palette.Moonlight;
         static readonly Color Ink = Palette.Ink;
 
+        // Kiểm tra mép ảnh và các điểm lân cận để xác định chỗ cần viền.
         static bool IsEdge(float[] mask, int px, int x, int y)
         {
             if (x == 0 || y == 0 || x == px - 1 || y == px - 1) return true;
@@ -49,8 +46,7 @@ namespace VacuumSurvivor
                 || mask[(y - 1) * px + x] <= 0f || mask[(y + 1) * px + x] <= 0f;
         }
 
-        /// The one entry point: each kind builds its own silhouette, so shape (not colour or glow)
-        /// is what tells the creatures apart.
+        /// Chọn hàm vẽ theo loại hình. Mỗi hàm ghép các vùng phủ rồi mới tô màu và thêm chi tiết.
         public static Sprite Build(SpriteKind kind, Color body, int px)
         {
             switch (kind)
@@ -78,9 +74,7 @@ namespace VacuumSurvivor
             }
         }
 
-        /// A low-contrast parquet tile for the floor: warm boards in a half-offset brick layout with
-        /// darker seams, built to repeat seamlessly under a tiled SpriteRenderer so the scene reads as
-        /// a room at night instead of an empty void. Fully opaque.
+        /// Tạo ô sàn gỗ lặp với các hàng ván so le. Để xem sàn đang dùng trong từng phòng hãy mở prefab RoomLayout.
         public static Sprite FloorTile(int px = 256)
         {
             var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
@@ -95,7 +89,7 @@ namespace VacuumSurvivor
             for (int x = 0; x < px; x++)
             {
                 bool bottomRow = y < plankH;
-                int vSeamX = bottomRow ? 0 : px / 2; // the upper row is offset half a plank
+                int vSeamX = bottomRow ? 0 : px / 2; // Hàng trên lệch nửa tấm ván.
                 bool vSeam = (x - vSeamX + px) % px < seam;
                 bool hSeam = y % plankH < seam;
                 Color c = hSeam || vSeam ? seamC : (bottomRow ? board : row1);
@@ -108,14 +102,15 @@ namespace VacuumSurvivor
 
         static readonly Color EyeGlow = new Color(0.86f, 0.95f, 1f, 1f);
 
+        // Ví dụ ghép thân tròn với các chi tiết nhỏ. Các tọa độ tỉ lệ theo kích thước ảnh px.
         static Sprite Robot(Color body, int px)
         {
             var m = NewMask(px);
             RoundedRect(m, px, px * 0.5f, px * 0.47f, px * 0.34f, px * 0.33f, px * 0.12f);
             return Finish(Shade(m, px, body), px, tex =>
             {
-                FillRectTex(tex, px, 0.30f, 0.70f, 0.13f, 0.21f, Palette.Ink); // front suction slot
-                DrawDot(tex, px * 0.5f, px * 0.62f, px * 0.09f, new Color(0.70f, 0.92f, 1f, 1f)); // lens
+                FillRectTex(tex, px, 0.30f, 0.70f, 0.13f, 0.21f, Palette.Ink); // Khe hút phía trước.
+                DrawDot(tex, px * 0.5f, px * 0.62f, px * 0.09f, new Color(0.70f, 0.92f, 1f, 1f)); // Mắt cảm biến.
             });
         }
 
@@ -152,7 +147,7 @@ namespace VacuumSurvivor
             Ellipse(m, px, c * 0.48f, c * 0.44f, c * 0.34f, c * 0.30f);
             TriMask(m, px, new Vector2(c * 0.22f, c * 0.62f), new Vector2(c * 0.42f, c * 0.66f), new Vector2(c * 0.28f, c * 0.92f));
             TriMask(m, px, new Vector2(c * 0.74f, c * 0.62f), new Vector2(c * 0.54f, c * 0.66f), new Vector2(c * 0.68f, c * 0.92f));
-            for (int i = 0; i <= 6; i++) // tail curling up from the lower right
+            for (int i = 0; i <= 6; i++) // Đuôi cong lên từ góc dưới phải.
             {
                 float t = i / 6f, ang = Mathf.Lerp(-0.4f, 1.4f, t);
                 Disc(m, px, c * 0.80f + Mathf.Cos(ang) * c * 0.17f, c * 0.30f + Mathf.Sin(ang) * c * 0.22f, c * (0.075f - 0.035f * t));
@@ -181,34 +176,34 @@ namespace VacuumSurvivor
         static Sprite Broom(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            RoundedRect(m, px, c * 0.5f, c * 0.40f, c * 0.055f, c * 0.34f, c * 0.05f); // handle
-            TriMask(m, px, new Vector2(c * 0.27f, c * 0.98f), new Vector2(c * 0.73f, c * 0.98f), new Vector2(c * 0.5f, c * 0.58f)); // bristle fan
-            return Finish(Shade(m, px, body), px, null); // a tool, not a creature: no glow
+            RoundedRect(m, px, c * 0.5f, c * 0.40f, c * 0.055f, c * 0.34f, c * 0.05f); // Cán chổi.
+            TriMask(m, px, new Vector2(c * 0.27f, c * 0.98f), new Vector2(c * 0.73f, c * 0.98f), new Vector2(c * 0.5f, c * 0.58f)); // Phần lông xòe.
+            return Finish(Shade(m, px, body), px, null); // Dụng cụ không cần vẽ mắt.
         }
 
         static Sprite Droplet(Color body, int px)
         {
             var m = NewMask(px); float c = px;
             Disc(m, px, c * 0.5f, c * 0.40f, c * 0.30f);
-            TriMask(m, px, new Vector2(c * 0.24f, c * 0.44f), new Vector2(c * 0.76f, c * 0.44f), new Vector2(c * 0.5f, c * 0.96f)); // point up
+            TriMask(m, px, new Vector2(c * 0.24f, c * 0.44f), new Vector2(c * 0.76f, c * 0.44f), new Vector2(c * 0.5f, c * 0.96f)); // Đầu nhọn hướng lên.
             return Finish(Shade(m, px, body), px, tex => DrawDot(tex, c * 0.5f, c * 0.40f, c * 0.11f, new Color(0.72f, 0.9f, 1f, 1f)));
         }
 
         static Sprite Vacuum(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            RoundedRect(m, px, c * 0.52f, c * 0.46f, c * 0.22f, c * 0.40f, c * 0.10f); // tall body
-            RoundedRect(m, px, c * 0.26f, c * 0.70f, c * 0.14f, c * 0.07f, c * 0.05f);  // nozzle jutting left
+            RoundedRect(m, px, c * 0.52f, c * 0.46f, c * 0.22f, c * 0.40f, c * 0.10f); // Thân máy.
+            RoundedRect(m, px, c * 0.26f, c * 0.70f, c * 0.14f, c * 0.07f, c * 0.05f);  // Đầu hút nhô sang trái.
             return Finish(Shade(m, px, body), px, tex =>
             {
-                DrawDot(tex, c * 0.56f, c * 0.62f, c * 0.09f, new Color(1f, 0.4f, 0.35f, 1f)); // one angry eye
+                DrawDot(tex, c * 0.56f, c * 0.62f, c * 0.09f, new Color(1f, 0.4f, 0.35f, 1f)); // Mắt nhìn giận dữ.
             });
         }
 
         static Sprite Sock(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            RoundedRect(m, px, c * 0.5f, c * 0.46f, c * 0.24f, c * 0.36f, c * 0.14f); // a lone tall sock
+            RoundedRect(m, px, c * 0.5f, c * 0.46f, c * 0.24f, c * 0.36f, c * 0.14f); // Thân tất.
             return Finish(Shade(m, px, body), px, tex => SmallEyes(tex, px));
         }
 
@@ -229,7 +224,7 @@ namespace VacuumSurvivor
         static Sprite Puddle(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            Ellipse(m, px, c * 0.5f, c * 0.45f, c * 0.44f, c * 0.28f); // a shallow spill
+            Ellipse(m, px, c * 0.5f, c * 0.45f, c * 0.44f, c * 0.28f); // Vũng nước nông.
             return Finish(Shade(m, px, body), px, null);
         }
 
@@ -255,28 +250,28 @@ namespace VacuumSurvivor
         static Sprite MopTrail(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            Ellipse(m, px, c * 0.5f, c * 0.5f, c * 0.46f, c * 0.24f); // a soft wet streak, no face
+            Ellipse(m, px, c * 0.5f, c * 0.5f, c * 0.46f, c * 0.24f); // Vệt nước dài.
             return Finish(Shade(m, px, body), px, null);
         }
 
         static Sprite Battery(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            RoundedRect(m, px, c * 0.5f, c * 0.46f, c * 0.24f, c * 0.34f, c * 0.08f); // upright cell
-            RoundedRect(m, px, c * 0.5f, c * 0.84f, c * 0.09f, c * 0.05f, c * 0.03f); // top terminal
+            RoundedRect(m, px, c * 0.5f, c * 0.46f, c * 0.24f, c * 0.34f, c * 0.08f); // Thân pin.
+            RoundedRect(m, px, c * 0.5f, c * 0.84f, c * 0.09f, c * 0.05f, c * 0.03f); // Cực trên.
             return Finish(Shade(m, px, body), px, tex =>
-                FillRectTex(tex, px, 0.30f, 0.70f, 0.40f, 0.52f, Palette.Accent)); // charge band
+                FillRectTex(tex, px, 0.30f, 0.70f, 0.40f, 0.52f, Palette.Accent)); // Vạch điện tích.
         }
 
         static Sprite Magnet(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            RoundedRect(m, px, c * 0.30f, c * 0.42f, c * 0.085f, c * 0.26f, c * 0.04f); // left leg
-            RoundedRect(m, px, c * 0.70f, c * 0.42f, c * 0.085f, c * 0.26f, c * 0.04f); // right leg
-            RoundedRect(m, px, c * 0.50f, c * 0.66f, c * 0.30f, c * 0.085f, c * 0.06f); // joining bar on top
+            RoundedRect(m, px, c * 0.30f, c * 0.42f, c * 0.085f, c * 0.26f, c * 0.04f); // Nhánh trái.
+            RoundedRect(m, px, c * 0.70f, c * 0.42f, c * 0.085f, c * 0.26f, c * 0.04f); // Nhánh phải.
+            RoundedRect(m, px, c * 0.50f, c * 0.66f, c * 0.30f, c * 0.085f, c * 0.06f); // Thanh nối phía trên.
             return Finish(Shade(m, px, body), px, tex =>
             {
-                FillRectTex(tex, px, 0.21f, 0.39f, 0.16f, 0.26f, Palette.Accent); // the two pole tips
+                FillRectTex(tex, px, 0.21f, 0.39f, 0.16f, 0.26f, Palette.Accent); // Hai cực nam châm.
                 FillRectTex(tex, px, 0.61f, 0.79f, 0.16f, 0.26f, Palette.Accent);
             });
         }
@@ -284,12 +279,13 @@ namespace VacuumSurvivor
         static Sprite Bomb(Color body, int px)
         {
             var m = NewMask(px); float c = px;
-            Disc(m, px, c * 0.5f, c * 0.42f, c * 0.32f);                         // round body
-            RoundedRect(m, px, c * 0.62f, c * 0.78f, c * 0.04f, c * 0.10f, c * 0.03f); // fuse stub
+            Disc(m, px, c * 0.5f, c * 0.42f, c * 0.32f);                         // Thân tròn.
+            RoundedRect(m, px, c * 0.62f, c * 0.78f, c * 0.04f, c * 0.10f, c * 0.03f); // Dây cháy.
             return Finish(Shade(m, px, body), px, tex =>
-                DrawDot(tex, c * 0.66f, c * 0.90f, c * 0.07f, Palette.Accent)); // spark
+                DrawDot(tex, c * 0.66f, c * 0.90f, c * 0.07f, Palette.Accent)); // Tia lửa.
         }
 
+        // Vành có tâm trong suốt. Khoảng cách đến đường tròn quyết định độ đục để viền bớt răng cưa.
         static Sprite SoftRing(Color body, int px)
         {
             var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
@@ -308,7 +304,7 @@ namespace VacuumSurvivor
                 tex.SetPixel(x, y, new Color(body.r, body.g, body.b, body.a * alpha));
             }
             tex.Apply();
-            // Unit diameter lets each weapon scale the ring to its actual damage range.
+            // Đường kính gốc bằng 1 đơn vị giúp vũ khí đặt tỉ lệ trực tiếp theo đường kính vùng tác dụng.
             return Sprite.Create(tex, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), px);
         }
 
@@ -328,6 +324,7 @@ namespace VacuumSurvivor
             return Sprite.Create(tex, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), PixelsPerUnit);
         }
 
+        // Ghi mảng màu vào texture, vẽ thêm chi tiết nếu có rồi mới tạo sprite.
         static Sprite Finish(Color[] pixels, int px, System.Action<Texture2D> overlay)
         {
             var tex = new Texture2D(px, px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
@@ -337,6 +334,7 @@ namespace VacuumSurvivor
             return Sprite.Create(tex, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), PixelsPerUnit);
         }
 
+        // Mặt nạ ảnh vuông có px × px ô. Điểm (x, y) tương ứng chỉ số y × px + x trong mảng một chiều.
         static float[] NewMask(int px) => new float[px * px];
 
         static void Disc(float[] m, int px, float cx, float cy, float r)
@@ -376,6 +374,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Dựa vào dấu của điểm so với ba cạnh. Nếu không có cả dấu âm và dương thì điểm ở trong hoặc trên biên tam giác.
         static void TriMask(float[] m, int px, Vector2 a, Vector2 b, Vector2 c)
         {
             int x0 = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))), 0, px - 1);
@@ -392,6 +391,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Biến bán kính theo góc bằng hai sóng sin để mép cục bụi lởm chởm nhưng vẫn liên tục.
         static void Fuzzy(float[] m, int px, float cx, float cy, float baseR)
         {
             for (int y = 0; y < px; y++)
@@ -405,6 +405,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Chỉ tô vào vùng đã có độ phủ để chi tiết không tràn ra phần nền trong suốt.
         static void FillRectTex(Texture2D tex, int px, float xMin, float xMax, float yMin, float yMax, Color col)
         {
             int x0 = Mathf.RoundToInt(xMin * px), x1 = Mathf.RoundToInt(xMax * px);

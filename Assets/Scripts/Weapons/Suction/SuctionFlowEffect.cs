@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Draws short inward spirals and dust streaks inside the weapon's range indicator.
+    /// Vẽ luồng xoáy và vệt bụi chuyển động vào trong. Cả lực hút và kỹ năng E đều dùng được hiệu ứng này.
     public class SuctionFlowEffect : MonoBehaviour
     {
         const int FlowCount = 5;
@@ -12,6 +12,7 @@ namespace VacuumSurvivor
         LineRenderer[] dust;
         Material material;
 
+        // Tạo các đường một lần để Render chỉ cập nhật điểm và màu mỗi khung hình.
         void Build()
         {
             if (flows != null) return;
@@ -30,6 +31,7 @@ namespace VacuumSurvivor
             float brightness = Mathf.Clamp(strength, 1f, 1.5f);
             for (int i = 0; i < FlowCount; i++)
             {
+                // Repeat đưa tiến độ về khoảng từ 0 đến dưới 1. Mỗi luồng lệch pha để không cùng biến mất.
                 float progress = Mathf.Repeat(time * 0.65f + i * 0.21f, 1f);
                 float tail = Mathf.Max(0f, progress - 0.32f);
                 float fade = Mathf.Clamp01(progress * 8f) * Mathf.Clamp01((1f - progress) * 7f);
@@ -40,6 +42,7 @@ namespace VacuumSurvivor
                 for (int point = 0; point < Points; point++)
                 {
                     float u = Mathf.Lerp(tail, progress, point / (float)(Points - 1));
+                    // Vừa tăng góc vừa thu bán kính tạo đường xoắn vào tâm. Tọa độ tính theo kích thước của vòng cha.
                     float angle = i * Mathf.PI * 2f / FlowCount + time * 0.3f + u * 2.4f;
                     line.SetPosition(point, EffectLines.Polar(angle, Mathf.Lerp(0.46f, 0.07f, u)));
                 }

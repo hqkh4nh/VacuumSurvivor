@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Displays the run state published by GameEvents on the authored Canvas.
+    /// Hiển thị trạng thái trận trên Canvas có sẵn. GameEvents báo thay đổi dữ liệu, Update xử lý đồng hồ và hiệu ứng.
     public class HUD : MonoBehaviour
     {
         [SerializeField] Image batteryFill;
@@ -49,6 +49,7 @@ namespace VacuumSurvivor
             bossBar.SetActive(false);
         }
 
+        // Đăng ký khi HUD hoạt động và hủy đối xứng trong OnDisable để tránh nhận sự kiện lặp khi chơi lại.
         void OnEnable()
         {
             GameEvents.BatteryChanged += OnBattery;
@@ -73,6 +74,7 @@ namespace VacuumSurvivor
             GameEvents.PlayerHurt -= OnPlayerHurt;
         }
 
+        // Nối các ô kỹ năng với hàm của robot để bấm chuột và dùng phím cùng tuân theo thời gian hồi.
         void Start()
         {
             var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
@@ -107,6 +109,7 @@ namespace VacuumSurvivor
             batteryFill.color = color;
             if (batteryIcon != null) batteryIcon.color = batteryLow || batteryHit ? color : Color.white;
 
+            // Dùng thời gian thực cho hiệu ứng giao diện để các thanh vẫn tiến về giá trị đích khi game dừng.
             float step = Time.unscaledDeltaTime;
             if (dustDisplayed != dustTarget)
             {
@@ -116,11 +119,13 @@ namespace VacuumSurvivor
 
             if (bossBar.activeSelf && bossTrail != bossTarget)
             {
+                // Thanh phụ giảm chậm hơn thanh máu chính. Khoảng cách giữa hai thanh cho biết lượng máu boss vừa mất.
                 bossTrail = Mathf.MoveTowards(bossTrail, bossTarget, step * 0.9f);
                 SetBar(bossDamageTrail, bossTrail);
             }
         }
 
+        // HUD chỉ đọc thời gian còn lại từ kỹ năng. PlayerController và PlayerMagnet mới quyết định khi nào được dùng.
         void UpdateAbilities()
         {
             if (waterSkillSlot != null && water != null)
@@ -139,6 +144,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Hiện cảnh báo trong 10 giây cuối trước boss. Chỉ ghi lại chữ khi giây, trạng thái hoặc phòng thay đổi.
         void UpdateClock()
         {
             var manager = GameManager.Instance;
@@ -157,10 +163,11 @@ namespace VacuumSurvivor
             timerLabel.text = $"{second / 60:00}:{second % 60:00}";
         }
 
-        // Divide last so a whole percentage such as 15/100 cannot round up to 16.
+        // Nhân 100 trước rồi mới chia để 15/100 không bị làm tròn lên 16 do sai số số thực.
         internal static int DisplayPercent(float current, float max) =>
             max > 0f ? Mathf.CeilToInt(100f * Mathf.Clamp(current, 0f, max) / max) : 0;
 
+        // Cảnh báo dưới 30% xét theo tỉ lệ thật. Số in ra làm tròn lên để pin còn rất ít vẫn hiện 1%.
         void OnBattery(float current, float max)
         {
             batteryPercent = max > 0f ? Mathf.Clamp01(current / max) : 0f;
@@ -177,12 +184,14 @@ namespace VacuumSurvivor
 
         void OnPlayerHurt() => batteryHitUntil = Time.unscaledTime + 0.17f;
 
+        // Ép current sang float để phép chia giữ phần lẻ, ví dụ 3/9 cho một phần ba thanh bụi.
         void OnDust(int current, int needed)
         {
             dustTarget = needed > 0 ? Mathf.Clamp01((float)current / needed) : 0f;
             dustLabel.text = $"Bụi {current}/{needed}";
         }
 
+        // Khi lên cấp, đặt thanh về phần bụi dư ngay để tránh hiệu ứng trông như vừa mất bụi.
         void OnLevel(int level)
         {
             levelLabel.text = $"Cấp {level}";
@@ -196,12 +205,14 @@ namespace VacuumSurvivor
                 equipmentBar.Refresh(weaponManager);
         }
 
+        // LevelChanged là đổi phòng. PlayerLevelChanged mới là tăng cấp robot.
         void OnLevelChanged(int index, string name)
         {
             room = name;
             bossLabel.text = name == "Nhà bếp" ? "MÁY HÚT BỤI CŨ" : "CON MÈO";
         }
 
+        // Đưa cả hai lớp máu về đầy khi boss mới xuất hiện để không giữ vệt sát thương của boss phòng trước.
         void OnBossSpawned(float max)
         {
             bossMax = max > 0f ? max : 1f;
@@ -212,6 +223,7 @@ namespace VacuumSurvivor
             PanelEntrance.Play(bossBar);
         }
 
+        // Thanh chính nhảy thẳng đến máu mới. Nếu máu tăng thì kéo thanh phụ lên cùng để nó không thấp hơn thanh chính.
         void OnBossHealth(float current, float max)
         {
             if (max > 0f) bossMax = max;
@@ -225,6 +237,7 @@ namespace VacuumSurvivor
             if (current <= 0f) bossBar.SetActive(false);
         }
 
+        // Thay neo phải của RectTransform theo tỉ lệ từ 0 đến 1 để độ dài thanh bám theo chiều rộng khung cha.
         static void SetBar(Image fill, float progress)
         {
             var rect = fill.rectTransform;
@@ -234,7 +247,7 @@ namespace VacuumSurvivor
                 anchors.x = progress;
                 rect.anchorMax = anchors;
             }
-            // The inset fill has a negative size delta. Hide it below its minimum usable width.
+            // Thanh có lề âm nên phải ẩn nếu chiều rộng còn lại sau khi trừ lề không đủ để vẽ.
             fill.enabled = progress * ((RectTransform)rect.parent).rect.width + rect.sizeDelta.x > 0f;
         }
     }

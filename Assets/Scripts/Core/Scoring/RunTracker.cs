@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Watches a run and, when it ends, writes its score to the high-score board. The end screen
-    /// reads the finalised stats from here.
+    /// Cộng dồn thống kê xuyên suốt các phòng. EndScreen đọc Last sau khi GameManager chốt kết quả.
     public class RunTracker : MonoBehaviour
     {
         public static RunTracker Instance { get; private set; }
@@ -22,6 +21,7 @@ namespace VacuumSurvivor
             Instance = this;
         }
 
+        // Quái chết được tính ngay, còn bụi chỉ tính khi nhặt. Bụi rơi trên sàn có thể chưa được thu.
         void OnEnable()
         {
             EnemyBase.EnemyDied += OnEnemyDied;
@@ -34,6 +34,7 @@ namespace VacuumSurvivor
             GameEvents.DustCollected -= OnDustCollected;
         }
 
+        // deltaTime bằng 0 khi chọn nâng cấp. Đồng hồ này không đặt lại khi sang phòng như GameManager.Elapsed.
         void Update()
         {
             if (GameManager.Instance != null && GameManager.Instance.Current == GameManager.State.Playing)
@@ -43,6 +44,7 @@ namespace VacuumSurvivor
         void OnEnemyDied(Vector2 pos, int droppedDust) => kills++;
         void OnDustCollected(int amount) => dust += amount;
 
+        // Chặn ghi điểm hai lần, lấy số giây tròn rồi ghép kết quả vào bảng đã lưu.
         public void FinishRun(bool won)
         {
             if (hasResult) return;

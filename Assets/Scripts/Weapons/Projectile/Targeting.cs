@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Pure nearest-point selection, isolated from scene state so it is unit-testable.
+    /// Các phép tính ngắm bắn độc lập với scene. ProjectileWeapon dùng Lead khi mục tiêu có vận tốc.
     public static class Targeting
     {
-        /// Estimates a short intercept for moving targets that may turn during flight.
+        /// Ước lượng thời gian bay hai lần. Giới hạn dự đoán ở 0,35 giây vì quái có thể đổi hướng.
         public static Vector2 Lead(Vector2 offset, Vector2 velocity, float speed)
         {
             float seconds = Mathf.Min(0.35f, offset.magnitude / speed);
@@ -15,6 +15,7 @@ namespace VacuumSurvivor
             return offset + velocity * seconds;
         }
 
+        // Trả chỉ số điểm gần gốc nhất, hoặc -1 nếu danh sách rỗng.
         public static int Nearest(Vector2 origin, IReadOnlyList<Vector2> points)
         {
             int best = -1;

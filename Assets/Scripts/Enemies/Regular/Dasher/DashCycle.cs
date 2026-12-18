@@ -1,8 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure timer kernel for Tất lẻ: aim in place (telegraphing), lunge, recover, repeat. No Unity
-    /// types, so it is unit-testable in EditMode. The MonoBehaviour owns movement and reads the
-    /// locked dash direction on the frame StartedDash flips true.
+    /// Bộ đếm ba giai đoạn của Tất lẻ. Ngắm → lao → hồi sức, sau đó lặp lại.
     public class DashCycle
     {
         public enum Phase { Aiming, Dashing, Recovering }
@@ -28,6 +26,7 @@ namespace VacuumSurvivor
             this.recoverTime = recoverTime;
         }
 
+        // Trừ thời lượng vừa qua để giữ phần thời gian dư. StartedDash chỉ bật đúng nhịp chuyển sang lao.
         public Decision Tick(float dt)
         {
             timer += dt;

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra ảnh tạo bằng code ở mức điểm ảnh. Các bài kiểm tra PNG nhập từ ngoài nằm trong PngArtTests.
 public class SpriteFactoryTests
 {
     static float[] FullSquare(int px)
@@ -13,17 +14,19 @@ public class SpriteFactoryTests
 
     static float Lum(Color c) => c.r + c.g + c.b;
 
+    // Dùng mặt nạ đơn giản để tách lỗi tô viền khỏi lỗi tạo hình của từng loại sprite.
     [Test]
     public void Shade_outlines_the_mask_edge_with_ink()
     {
         int px = 16;
         var outp = SpriteFactory.Shade(FullSquare(px), px, new Color(0.5f, 0.5f, 0.5f));
-        var corner = outp[0]; // (0,0) sits on the texture edge
+        var corner = outp[0]; // Điểm (0, 0) nằm ở góc ảnh.
         Assert.AreEqual(Palette.Ink.r, corner.r, 0.01f);
         Assert.AreEqual(Palette.Ink.g, corner.g, 0.01f);
         Assert.AreEqual(Palette.Ink.b, corner.b, 0.01f);
     }
 
+    // So độ sáng phần trên và dưới để xác nhận hướng chiếu sáng của Shade.
     [Test]
     public void Shade_lightens_the_top_band_and_darkens_the_bottom_band()
     {
@@ -47,7 +50,7 @@ public class SpriteFactoryTests
             mask[y * px + x] = dx * dx + dy * dy <= r * r ? 1f : 0f;
         }
         var outp = SpriteFactory.Shade(mask, px, new Color(0.5f, 0.5f, 0.5f));
-        Assert.AreEqual(0f, outp[0].a, 0.001f); // corner (0,0) is outside the disc
+        Assert.AreEqual(0f, outp[0].a, 0.001f); // Góc ảnh nằm ngoài hình tròn nên trong suốt.
     }
 
     static readonly SpriteKind[] Creatures =
@@ -56,6 +59,7 @@ public class SpriteFactoryTests
 
     static Texture2D Tex(SpriteKind k, Color body, int px) => (Texture2D)SpriteFactory.Build(k, body, px).texture;
 
+    // Đếm điểm có độ phủ để phân biệt một ảnh có hình thật với một texture rỗng nhưng đúng kích thước.
     static int OpaqueCount(Texture2D t)
     {
         int n = 0;
@@ -71,6 +75,7 @@ public class SpriteFactoryTests
         return a;
     }
 
+    // So dấu vết vùng có hình để phát hiện các sprite chỉ đổi màu mà giữ nguyên hình dạng.
     static bool SameMask(bool[] a, bool[] b)
     {
         for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
@@ -103,6 +108,7 @@ public class SpriteFactoryTests
         }
     }
 
+    // Nếu cả ba mặt nạ giống hệt nhau thì người chơi khó phân biệt các đối tượng bằng đường bao.
     [Test]
     public void The_creature_kinds_are_not_all_the_same_silhouette()
     {
@@ -192,7 +198,7 @@ public class SpriteFactoryTests
         foreach (var k in new[] { SpriteKind.Led, SpriteKind.Ring })
         {
             var t = Tex(k, Color.white, px);
-            Assert.Greater(t.GetPixel(px / 2, px / 2).r, 0.8f, k.ToString()); // bright body, not darkened
+            Assert.Greater(t.GetPixel(px / 2, px / 2).r, 0.8f, k.ToString()); // Phần thân sáng, không bị phủ màu tối.
             bool hasInk = false;
             foreach (var c in t.GetPixels())
                 if (c.a > 0.5f && Mathf.Abs(c.r - Palette.Ink.r) < 0.03f && Mathf.Abs(c.g - Palette.Ink.g) < 0.03f) hasInk = true;
@@ -200,6 +206,7 @@ public class SpriteFactoryTests
         }
     }
 
+    // Ảnh nền lát kín cần đặc hoàn toàn để không lộ khoảng trống giữa các ô.
     [Test]
     public void Floor_tile_is_non_null_requested_size_and_fully_opaque()
     {

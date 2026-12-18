@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// A dropped dust mote (the game's XP). The player's magnet pulls it in; on pickup it returns
-    /// to its pool rather than being destroyed.
+    /// Một hạt bụi trên sàn có giá trị tích lũy và tốc độ bay riêng. PlayerMagnet điều khiển lúc kéo và thu.
     public class Dust : MonoBehaviour
     {
         public int Value { get; private set; } = 1;
@@ -11,6 +10,7 @@ namespace VacuumSurvivor
 
         float pullSpeed;
 
+        // Đặt lại tốc độ vì đối tượng được tái sử dụng sau mỗi lần nhặt.
         public void Init(int value)
         {
             Value = value;
@@ -19,7 +19,7 @@ namespace VacuumSurvivor
 
         public void PullToward(Vector3 target)
         {
-            pullSpeed += Time.deltaTime * 14f;   // accelerate the longer it is being pulled
+            pullSpeed += Time.deltaTime * 14f;   // Gia tốc 14 đơn vị/giây² khiến hạt bay nhanh dần.
             transform.position = Vector3.MoveTowards(transform.position, target, pullSpeed * Time.deltaTime);
         }
 

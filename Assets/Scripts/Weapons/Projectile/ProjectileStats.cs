@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
+    // Thông số một loạt đạn nước gồm sát thương mỗi viên, thời gian hồi, số viên, tầm và tốc độ bay.
     public struct ProjectileTuning
     {
         public float Damage;
@@ -11,7 +12,7 @@ namespace VacuumSurvivor
         public float Speed;
     }
 
-    /// Pure resolver for the projectile weapon's per-level stats. Index 0 is level 1; range clamps.
+    /// Tốc độ dùng chung cho các cấp. Các mảng còn lại dùng chỉ số cấp trừ 1 và giới hạn trong từng mảng.
     public static class ProjectileStats
     {
         public static ProjectileTuning For(float[] damage, float[] cooldown, int[] shots, float[] range, float speed, int level)

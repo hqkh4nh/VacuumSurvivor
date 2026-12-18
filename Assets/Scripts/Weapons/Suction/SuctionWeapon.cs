@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// The starting weapon: a ring around the robot that deals continuous damage to any trash
-    /// inside it. Overdrive (set by the charging dock) doubles its reach and damage.
+    /// Lực hút gây sát thương liên tục trong vòng quanh robot. PlayerMagnet phụ trách kéo các hạt bụi nhặt được.
     public class SuctionWeapon : WeaponBase
     {
         [SerializeField] Transform ring;
@@ -22,7 +21,7 @@ namespace VacuumSurvivor
         void Awake()
         {
             enemyMask = LayerMask.GetMask("Enemy");
-            Owned = true;   // the starting weapon
+            Owned = true;   // Robot có lực hút ngay từ đầu lượt.
             if (ring != null)
             {
                 ringRenderer = ring.GetComponent<SpriteRenderer>();
@@ -40,10 +39,12 @@ namespace VacuumSurvivor
                 return;
             }
 
+            // Tính một bộ thông số chung cho hình hiển thị và truy vấn vật lý, kể cả khi đang đứng trên đế sạc.
             SuctionTuning t = SuctionStats.For(data.dps, data.radius, Level, Overdrive);
             if (ring != null)
             {
                 ring.gameObject.SetActive(true);
+                // Hình vòng có đường kính gốc 1 nên cần nhân bán kính với 2 khi đặt kích thước.
                 ring.localScale = Vector3.one * (t.Radius * 2f);
             }
             if (ringRenderer != null)
@@ -55,6 +56,7 @@ namespace VacuumSurvivor
             }
             if (flowEffect != null) flowEffect.Render(t.Radius, Time.time, Overdrive);
 
+            // Quy đổi sát thương mỗi giây sang từng khung hình. Ví dụ 6 DPS trong 0,5 giây gây 3 sát thương nếu hệ số là 1.
             var hits = Physics2D.OverlapCircleAll(transform.position, t.Radius, enemyMask);
             float damage = t.Dps * damageMultiplier * Time.deltaTime;
             foreach (var h in hits)

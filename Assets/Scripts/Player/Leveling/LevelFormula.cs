@@ -1,6 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Dust needed to advance from the given level to the next: 5 + level*4 (GDD 1.4.5).
+    /// Mỗi cấp cần thêm 4 bụi so với cấp trước. Từ cấp 1 lên 2 cần 5 + 1 × 4 = 9 bụi.
     public static class LevelFormula
     {
         public static int DustForLevel(int level) => 5 + level * 4;

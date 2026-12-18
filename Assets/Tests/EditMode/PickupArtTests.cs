@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra ảnh và vùng trigger của bụi, đế sạc và vật phẩm để hình mới không làm đổi cách nhặt.
 public class PickupArtTests
 {
     const string Art = "Assets/Art/Soft2D/Pickups/";
@@ -30,6 +31,7 @@ public class PickupArtTests
         Assert.That(importer.mipmapEnabled, Is.False);
     }
 
+    // Khởi tạo lại cùng một PowerUp với các loại khác nhau để phát hiện hình hoặc chỉ số còn sót từ lần trước.
     [Test]
     public void Reused_powerup_changes_image_for_every_kind_and_keeps_effect_parameters()
     {
@@ -59,6 +61,7 @@ public class PickupArtTests
         finally { Object.DestroyImmediate(holder); }
     }
 
+    // Đế đã mờ trước khi biến mất phải trở về độ đục ban đầu khi bật lại.
     [Test]
     public void Reused_dock_restores_authored_opacity_after_fading()
     {
@@ -82,6 +85,7 @@ public class PickupArtTests
         finally { Object.DestroyImmediate(go); }
     }
 
+    // Xác nhận ba hiệu ứng thực tế gồm nạp pin, thu bụi và gây sát thương thay vì chỉ kiểm tra sprite.
     [Test]
     public void Painted_powerups_still_charge_collect_dust_and_damage_enemies()
     {
@@ -125,6 +129,7 @@ public class PickupArtTests
         }
     }
 
+    // Tạo lại prefab bằng công cụ Editor để đối chiếu với ảnh đã nhập trong project.
     [TestCase("Dust", "CreateDustPrefab", "Dust")]
     [TestCase("PowerUp", "CreatePowerUpPrefab", "Battery")]
     [TestCase("ChargingDock", "CreateDockPrefab", "ChargingDock")]

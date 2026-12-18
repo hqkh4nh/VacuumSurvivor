@@ -5,8 +5,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// The authored three-card upgrade chooser. Freezes the game while open and reports the
-    /// picked index. Uses unscaled time so it works while the game is paused.
+    /// Bảng chọn nâng cấp dùng ba thẻ có sẵn trong prefab. UpgradeManager truyền danh sách và hàm xử lý lựa chọn.
     public class LevelUpPanel : MonoBehaviour
     {
         [SerializeField] GameObject root;
@@ -20,6 +19,7 @@ namespace VacuumSurvivor
 
         void Awake() => root.SetActive(false);
 
+        // Gắn dữ liệu vào từng ô và ẩn ô thừa khi còn dưới ba nâng cấp hợp lệ.
         public void Show(IReadOnlyList<UpgradeData> options, Action<int> pick)
         {
             onPick = pick;
@@ -39,10 +39,12 @@ namespace VacuumSurvivor
             }
             root.SetActive(true);
             PanelEntrance.Play(root);
+            // Dừng mô phỏng nhưng vẫn giữ State.Playing. UpgradeManager sẽ quyết định lúc cho game chạy tiếp.
             Time.timeScale = 0f;
             buttons[0].Select();
         }
 
+        // Kiểm tra thẻ hợp lệ, đóng bảng và xóa hàm đã lưu trước khi gọi để một lần mở chỉ nhận một lựa chọn.
         public void Choose(int index)
         {
             if (!IsOpen || index < 0 || index >= buttons.Length || !buttons[index].gameObject.activeSelf) return;

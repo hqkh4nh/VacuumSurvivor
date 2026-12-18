@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra sát thương, tầm và số viên mỗi loạt ở hai đầu bảng, gồm cả trường hợp cấp vượt giới hạn.
 public class ProjectileStatsTests
 {
     static readonly float[] Damage = { 12f, 14f, 16f, 16f, 18f };
@@ -37,6 +38,7 @@ public class ProjectileStatsTests
         Assert.AreEqual(3, t.Shots);
     }
 
+    // Số viên có thể tăng theo từng mốc nên kiểm tra không giảm thay vì bắt buộc tăng ở mọi cấp.
     [Test]
     public void Shot_count_is_non_decreasing()
     {

@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Dây sạc: crawls toward the player along a weaving path and, on contact, wraps the robot's
-    /// wheels so it cannot move for a moment.
+    /// Dây sạc bò ngoằn ngoèo theo robot. Mỗi lần được bật lại đều tính nhịp uốn từ đầu.
     public class SnakeEnemy : EnemyBase
     {
         float startTime;
@@ -22,6 +21,7 @@ namespace VacuumSurvivor
             rb.linearVelocity = dir * data.moveSpeed;
         }
 
+        // EnemyBase đã xét sát thương. Phần riêng của dây là gọi Root để khóa di chuyển trong rootDuration giây.
         protected override void OnContactPlayer(PlayerStats stats)
         {
             var pc = stats.GetComponent<PlayerController>();

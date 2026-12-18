@@ -2,10 +2,11 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Drops a charging dock near the player on a fixed cadence.
+    /// Định kỳ lấy đế sạc từ pool. Giao diện dùng ActiveDock để chỉ hướng khi đế ở ngoài màn hình.
     public class DockSpawner : MonoBehaviour
     {
         [SerializeField] GameObject dockPrefab;
+        // Mặc định cứ 30 giây thử đặt đế cách robot 4 đơn vị. Tuổi thọ của đế được cấu hình trên ChargingDock.
         [SerializeField] float interval = 30f;
         [SerializeField] float spawnRadius = 4f;
 
@@ -36,6 +37,7 @@ namespace VacuumSurvivor
             if (timer < interval) return;
             timer = 0f;
 
+            // Chuẩn hóa để chỉ lấy hướng ngẫu nhiên. Sau khi tránh tường và đồ đạc, khoảng cách có thể nhỏ hơn spawnRadius.
             Vector2 pos = (Vector2)player.position + Random.insideUnitCircle.normalized * spawnRadius;
             if (RoomBounds.Instance != null) pos = RoomBounds.Instance.ClearPosition(pos, RoomBounds.RadiusOf(dockPrefab));
             var go = pool.Get(pos);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Thử xếp hạng ngay trên danh sách trong bộ nhớ để tách quy tắc sắp điểm khỏi thao tác ghi JSON.
 public class HighScoreTableTests
 {
     static HighScoreEntry E(int score, int level = 0) =>
@@ -34,6 +35,7 @@ public class HighScoreTableTests
         CollectionAssert.AreEqual(new[] { 60, 50, 40, 30, 20 }, table.ConvertAll(e => e.score));
     }
 
+    // Trường hợp bằng điểm kiểm tra thứ tự ổn định, người có tên trước phải tiếp tục đứng trước.
     [Test]
     public void Tie_keeps_existing_ahead_of_new()
     {

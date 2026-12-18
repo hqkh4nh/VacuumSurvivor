@@ -1,6 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure hit-point tracking for trash. No Unity types, so it is unit-testable in EditMode.
+    /// Máu riêng của một quái. Khi sát thương lớn hơn máu còn lại, giữ Current ở 0 để thanh máu không âm.
     public class Health
     {
         public float Max { get; private set; }

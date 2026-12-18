@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Plays the generated sound effects and background music, wiring itself to GameEvents. One
-    /// instance per game scene; it builds every clip once in Awake. A per-clip gap throttles events
-    /// that can fire in bursts (dust pickups) so they don't buzz.
+    /// Nghe GameEvents để phát âm thanh. Tạo sẵn các AudioClip trong Awake, dùng nguồn riêng cho nhạc nền và hiệu ứng.
     public class Sfx : MonoBehaviour
     {
         const float MinGap = 0.05f;
@@ -46,6 +44,7 @@ namespace VacuumSurvivor
 
         void Start() => music.Play();
 
+        // Đăng ký theo vòng đời của component để khi đổi scene, nguồn âm cũ không còn nhận sự kiện.
         void OnEnable()
         {
             GameEvents.DustCollected += OnDust;
@@ -76,6 +75,7 @@ namespace VacuumSurvivor
             GameEvents.LevelChanged -= OnRoom;
         }
 
+        // Mỗi clip có mốc phát lại riêng. Chặn các tiếng nhặt bụi cách nhau dưới 0,05 giây nhưng vẫn cho tiếng bắn phát cùng lúc.
         void Play(AudioClip clip)
         {
             if (clip == null || sfx == null) return;
@@ -90,7 +90,7 @@ namespace VacuumSurvivor
         {
             if (max <= 0f || current <= 0f) return;
             float fraction = current / max;
-            // A small recovery margin prevents repeat alerts near the warning threshold.
+            // Cảnh báo dưới 30% và chỉ cho phép cảnh báo lại sau khi pin hồi tới 35%, tránh lặp khi pin dao động quanh 30%.
             if (fraction >= 0.35f) lowBatteryWarned = false;
             if (fraction >= 0.3f || lowBatteryWarned) return;
             lowBatteryWarned = true;
@@ -100,6 +100,7 @@ namespace VacuumSurvivor
         void OnHurt() => Play(hit);
         void OnShot() => Play(shoot);
         void OnPowerUp(PowerUpKind kind) => Play(powerUp);
+        // Khi chuyển sang đánh boss, thay bản nhạc nền. Thắng hoặc thua sẽ dừng nhạc và phát âm kết quả.
         void OnBoss()
         {
             Play(boss);
@@ -120,6 +121,7 @@ namespace VacuumSurvivor
             Play(lose);
         }
 
+        // Đổi cao độ theo phòng và chỉ khởi động lại nhạc phòng nếu trước đó đang dùng bản khác.
         void OnRoom(int index, string name)
         {
             music.pitch = RoomPitch[Mathf.Clamp(index, 0, RoomPitch.Length - 1)];

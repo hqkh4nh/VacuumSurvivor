@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Cục tóc rối: crawls like a Chaser but, on death, bursts into smaller trash. The children are
-    /// plain Chasers, so "the little ones don't split again" is guaranteed by their type.
+    /// Cục tóc rối tách thành quái nhỏ khi chết. Quái con dùng ChaserEnemy nên không tiếp tục tách.
     public class SplitterEnemy : ChaserEnemy
     {
         [SerializeField] bool canSplit = true;
@@ -19,6 +18,7 @@ namespace VacuumSurvivor
             base.Die();
         }
 
+        // Ưu tiên lấy con từ pool dùng chung qua SpawnRequest khi đã có spawner và loại quái con.
         void SpawnChild(Vector2 pos)
         {
             if (SpawnRequest != null && data.splitInto != null) SpawnRequest(data.splitInto, pos);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// One stretch of a level: how fast trash spawns, the live cap, and which types appear.
+    /// Một đợt quy định thời điểm bắt đầu, khoảng cách giữa hai lần sinh, số quái tối đa và danh sách loại quái.
     [System.Serializable]
     public class WaveEntry
     {
@@ -12,8 +12,7 @@ namespace VacuumSurvivor
         public EnemyData[] types;
     }
 
-    /// A level's whole difficulty curve as a list of timed waves. Edited in the Inspector so
-    /// balance can change without recompiling.
+    /// Asset lưu các đợt của một phòng. LevelConfig tham chiếu asset này để EnemySpawner đổi lịch khi qua phòng.
     [CreateAssetMenu(menuName = "VacuumSurvivor/Wave")]
     public class WaveData : ScriptableObject
     {

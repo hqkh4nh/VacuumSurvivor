@@ -6,10 +6,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VacuumSurvivor;
 
+// Dùng prefab kết quả thật với số liệu giả lập để thử cả thắng và thua trong EditMode, không cần chơi hết trận.
 public class EndScreenTests
 {
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
+    // Điểm gốc là 34 × 10 + 14 × 5 + 123 × 2 = 656. Thắng cộng 5.000 nên cùng dữ liệu sẽ hiện 5,656.
     [TestCase(true, "NHÀ SẠCH BONG!", "5,656")]
     [TestCase(false, "HẾT PIN RỒI!", "656")]
     public void Outcome_displays_final_snapshot_while_paused_without_building_UI(bool won, string title, string expectedScore)
@@ -18,25 +20,30 @@ public class EndScreenTests
         var trackerObject = new GameObject("End screen stats test");
         var previousEvents = EventSystem.current;
         var eventsObject = new GameObject("End screen input test", typeof(EventSystem));
+        // Lưu trạng thái trước khi thay RunTracker.Instance bằng đối tượng thử nghiệm qua reflection.
         var singleton = typeof(RunTracker).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
         var originalTracker = singleton.GetValue(null);
         var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
         float originalTimeScale = Time.timeScale;
         try
         {
+            // Chốt cách định dạng số theo en-US để dấu phân cách hàng nghìn không phụ thuộc máy chạy test.
             System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
             typeof(EventSystem).GetMethod("OnEnable", Private).Invoke(eventsObject.GetComponent<EventSystem>(), null);
             EventSystem.current = eventsObject.GetComponent<EventSystem>();
             var tracker = trackerObject.AddComponent<RunTracker>();
             singleton.SetValue(null, tracker);
+            // Gán trực tiếp kết quả cuối lượt để kiểm tra phần hiển thị độc lập với việc lưu bảng điểm.
             typeof(RunTracker).GetField("<Last>k__BackingField", Private).SetValue(tracker,
                 new RunStats { seconds = 123, kills = 14, dust = 34 });
             typeof(RunTracker).GetField("<Level>k__BackingField", Private).SetValue(tracker, 7);
             var screen = prefab.GetComponent<EndScreen>();
+            // Đếm cả đối tượng đang ẩn rồi gọi hàm nhận kết quả khi thời gian đã dừng như trong game.
             int count = prefab.GetComponentsInChildren<Transform>(true).Length;
             Time.timeScale = 0f;
             typeof(EndScreen).GetMethod(won ? "OnWon" : "OnLost", Private).Invoke(screen, null);
 
+            // Đọc Text qua tham chiếu đã lưu trên prefab. 123 giây thành 02:03 và 34 đơn vị bụi thành 408 g.
             var so = new SerializedObject(screen);
             Text Label(string field) => (Text)so.FindProperty(field).objectReferenceValue;
             Assert.That(Label("message").text, Is.EqualTo(title));
@@ -47,12 +54,14 @@ public class EndScreenTests
             Assert.That(Label("statLevel").text, Is.EqualTo("Cấp 7"));
             var emblem = (Image)so.FindProperty("emblemImage").objectReferenceValue;
             Assert.That(emblem.sprite, Is.Not.Null);
+            // Số Transform phải giữ nguyên khi mở bảng. Kiểm tra thêm game vẫn dừng và nút đang được chọn có thể nhìn thấy.
             Assert.That(prefab.GetComponentsInChildren<Transform>(true).Length, Is.EqualTo(count));
             Assert.That(Time.timeScale, Is.Zero);
             var button = prefab.GetComponentInChildren<Button>();
             Assert.That(EventSystem.current.currentSelectedGameObject, Is.SameAs(button.gameObject));
             Assert.That(button.gameObject.activeInHierarchy, Is.True);
         }
+        // finally khôi phục thời gian, định dạng số, EventSystem và tracker ngay cả khi có Assert thất bại.
         finally
         {
             singleton.SetValue(null, originalTracker);

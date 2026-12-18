@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Controls the authored menu Canvas and displays the saved high-score board.
+    /// Điều khiển Canvas menu chính. Các nút trong prefab gọi những hàm public bên dưới qua sự kiện On Click.
     public class MainMenuScreen : MonoBehaviour
     {
         [SerializeField] GameObject instructions;
@@ -17,6 +17,7 @@ namespace VacuumSurvivor
         Button[] menuButtons;
         GameObject previousSelection;
 
+        // Ẩn hai bảng phụ trước khi lấy danh sách nút để chỉ thu các nút đang hoạt động của menu chính.
         void Awake()
         {
             instructions.SetActive(false);
@@ -29,6 +30,7 @@ namespace VacuumSurvivor
             if (menuButtons.Length > 0) menuButtons[0].Select();
         }
 
+        // Esc đóng bảng đang xem. Khi vào scene Game, GameManager mới xử lý phím này để tạm dừng.
         void Update()
         {
             if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
@@ -36,6 +38,7 @@ namespace VacuumSurvivor
             else if (highScores != null && highScores.activeSelf) CloseHighScores();
         }
 
+        // Khôi phục tốc độ thời gian vì timeScale của Unity được giữ khi chuyển scene.
         public void PlayGame()
         {
             Time.timeScale = 1f;
@@ -47,6 +50,7 @@ namespace VacuumSurvivor
         public void CloseHighScores() => ClosePanel(highScores);
         public void QuitGame() => Application.Quit();
 
+        // Đọc lại bảng mỗi khi mở để thấy điểm mới. StringBuilder ghép các dòng trước khi gán vào Text một lần.
         public void ShowHighScores()
         {
             var entries = SaveSystem.Load();
@@ -67,6 +71,7 @@ namespace VacuumSurvivor
             OpenPanel(highScores);
         }
 
+        // Nhớ nút đang chọn rồi khóa các nút phía sau, tránh thao tác nhầm khi bảng phụ mở.
         void OpenPanel(GameObject panel)
         {
             var events = EventSystem.current;
@@ -78,6 +83,7 @@ namespace VacuumSurvivor
             if (closeButton != null) closeButton.Select();
         }
 
+        // Trả lựa chọn cho nút cũ để người dùng bàn phím tiếp tục điều hướng từ vị trí trước đó.
         void ClosePanel(GameObject panel)
         {
             panel.SetActive(false);

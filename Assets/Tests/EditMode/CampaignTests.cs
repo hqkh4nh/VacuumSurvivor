@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Mỗi lần gọi BossDefeated mô phỏng hạ một boss. Kiểm tra cả giá trị trả về và chỉ số phòng sau đó.
 public class CampaignTests
 {
     [Test]
@@ -17,12 +18,13 @@ public class CampaignTests
         Assert.AreEqual(1, c.Index);
     }
 
+    // Ở phòng cuối, false là tín hiệu cho GameManager xử lý thắng. Chỉ số phải đứng yên để tránh truy cập quá mảng.
     [Test]
     public void Defeating_the_final_boss_returns_false_and_index_stays()
     {
         var c = new Campaign(3);
         c.BossDefeated();
-        c.BossDefeated(); // now on level 2, the final one
+        c.BossDefeated(); // Vừa tới Index 2, tức phòng thứ ba và cũng là phòng cuối.
         Assert.IsTrue(c.IsFinalLevel);
         Assert.IsFalse(c.BossDefeated());
         Assert.AreEqual(2, c.Index);

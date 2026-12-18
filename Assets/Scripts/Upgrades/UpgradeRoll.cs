@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace VacuumSurvivor
 {
-    /// Pure selection of distinct, not-yet-maxed upgrade choices for the level-up panel.
+    /// Lọc thẻ chưa đạt cấp tối đa rồi bốc ngẫu nhiên từ danh sách tạm để giữ nguyên danh mục gốc.
     public static class UpgradeRoll
     {
         public static List<UpgradeData> Pick(IReadOnlyList<UpgradeData> all, Func<UpgradeData, int> levelOf, int n, Random rng)
@@ -13,6 +13,7 @@ namespace VacuumSurvivor
                 if (levelOf(u) < u.maxLevel) pool.Add(u);
 
             var result = new List<UpgradeData>();
+            // Xóa thẻ vừa chọn để không lặp. Nếu còn ít hơn n thẻ thì trả về tất cả số còn lại.
             while (result.Count < n && pool.Count > 0)
             {
                 int i = rng.Next(pool.Count);

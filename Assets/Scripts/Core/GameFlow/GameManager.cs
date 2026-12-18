@@ -4,47 +4,47 @@ using UnityEngine.SceneManagement;
 
 namespace VacuumSurvivor
 {
-    /// Wave curve, boss, layout and survival timer for a campaign room.
+    /// Cấu hình một phòng. GameManager dùng cùng chỉ số để chọn bản đồ bên RoomBounds.
     [System.Serializable]
     public class LevelConfig
     {
         public string name = "Phòng khách";
         public WaveData waves;
         public GameObject bossPrefab;
-        public float duration = 180f;
+        public float duration = 180f;  // Số giây sinh tồn trước khi gọi boss, có thể chỉnh riêng từng phòng.
     }
 
-    /// Owns run state, the match clock and the win/lose transitions. Single instance per scene.
+    /// Điều phối một lượt chơi trong scene Game. Đọc theo thứ tự Awake → Start → Update → BossDefeated.
     public class GameManager : MonoBehaviour
     {
-        public enum State { Playing, Paused, Won, Lost, Transition }
+        public enum State { Playing, Paused, Won, Lost, Transition }  // Transition là lúc chuyển phòng, khác Paused do người chơi chủ động dừng.
 
-        public static GameManager Instance { get; private set; }
+        public static GameManager Instance { get; private set; }  // static dùng chung một tham chiếu. private set giới hạn quyền gán trong lớp.
 
-        // Standalone components can run without a manager in test scenes.
+        // Cho phép chạy riêng component trong scene thử nghiệm chưa có GameManager.
         public static bool IsPlaying => Instance == null || Instance.Current == State.Playing;
 
-        // The upgrade panel freezes time while the run is still in State.Playing.
+        // Bảng nâng cấp vẫn để Playing nhưng đặt timeScale = 0 nên phải kiểm tra cả hai điều kiện.
         public static bool AcceptsPlayerInput => IsPlaying && Time.timeScale > 0f;
 
         public State Current { get; private set; } = State.Playing;
-        public float Elapsed { get; private set; }
+        public float Elapsed { get; private set; }  // Giây đã chơi ở phòng hiện tại. RunTracker đếm thời gian của cả lượt.
 
         bool bossPhase;
         public bool BossPhase => bossPhase;
 
-        [SerializeField] float sliceDuration = 180f;
+        [SerializeField] float sliceDuration = 180f;  // ApplyLevel ghi đè bằng duration của phòng mỗi khi vào phòng.
         public float SliceDuration { get => sliceDuration; set => sliceDuration = value; }
 
         [SerializeField] LevelConfig[] levels;
         public void Configure(LevelConfig[] campaignLevels) => levels = campaignLevels;
 
-        const float TransitionDuration = 2f;
+        const float TransitionDuration = 2f;  // Thời gian thực (giây) hiển thị thông báo chuyển phòng khi game đang dừng.
         Campaign campaign;
         float transitionTimer;
 
         Transform player;
-        public Transform Player
+        public Transform Player  // Lưu Transform tìm được để các lần đọc sau khỏi tìm lại trong scene.
         {
             get
             {
@@ -60,24 +60,24 @@ namespace VacuumSurvivor
 
         void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-            Instance = this;
-            Time.timeScale = 1f;
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }  // Giữ lại manager đầu tiên nếu scene có hai bản.
+            Instance = this;  // Awake lưu chính đối tượng này để lớp khác có thể đọc GameManager.Instance.
+            Time.timeScale = 1f;  // Xóa trạng thái dừng còn sót từ lượt trước.
             SetupCollisionMatrix();
         }
 
         void Start()
         {
-            if (levels != null && levels.Length > 0)
+            if (levels != null && levels.Length > 0)  // Start chỉ tạo chiến dịch nếu scene đã gán danh sách phòng.
             {
                 campaign = new Campaign(levels.Length);
-                ApplyLevel(campaign.Index);
+                ApplyLevel(campaign.Index);  // Index bắt đầu từ 0.
             }
         }
 
         void Update()
         {
-            // The between-level banner runs on unscaled time so it is unaffected by any timeScale.
+            // Đếm bằng thời gian thực vì khi chuyển phòng, timeScale = 0 khiến deltaTime bằng 0.
             if (Current == State.Transition)
             {
                 transitionTimer -= Time.unscaledDeltaTime;
@@ -90,13 +90,13 @@ namespace VacuumSurvivor
             }
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) TogglePause();
             if (Current != State.Playing) return;
-            Elapsed += Time.deltaTime;
-            // Surviving the slice no longer wins outright: it summons the boss, and only killing
-            // the boss wins.
+            Elapsed += Time.deltaTime;  // Mỗi Update cộng số giây trôi qua kể từ khung hình trước.
+            // Đặt sliceDuration = 1 khi đang chơi thì chỉ cần Elapsed đạt 1 giây để gọi boss.
+            // Hết giờ chỉ bắt đầu trận đánh. Khi boss chết, BossDefeated mới quyết định kết quả.
             if (!bossPhase && SliceClock.IsCleared(Elapsed, sliceDuration))
             {
-                bossPhase = true;
-                GameEvents.RaiseBossPhase();
+                bossPhase = true;  // Khóa lần gọi tiếp theo trước khi các hàm lắng nghe chạy.
+                GameEvents.RaiseBossPhase();  // EnemySpawner tạo boss, Sfx chuyển nhạc.
             }
         }
 
@@ -107,15 +107,15 @@ namespace VacuumSurvivor
                 Current = State.Playing;
                 Time.timeScale = 1f;
             }
-            else if (Current == State.Playing && Time.timeScale > 0f)
+            else if (Current == State.Playing && Time.timeScale > 0f)  // Chặn mở pause chồng lên bảng nâng cấp.
             {
                 Current = State.Paused;
                 Time.timeScale = 0f;
             }
         }
 
-        /// A boss just died. Advance to the next room (recharged, weapons kept) or, if that was the
-        /// final boss, win the whole game.
+        /// Campaign trả true khi đã tăng chỉ số phòng. Giữ nguyên robot và vũ khí, chỉ sạc lại pin.
+        /// Nếu đang ở phòng cuối hoặc chơi riêng không có Campaign thì kết thúc bằng Win.
         public void BossDefeated()
         {
             if (Current != State.Playing) return;
@@ -124,12 +124,12 @@ namespace VacuumSurvivor
                 Win();
                 return;
             }
-            bossPhase = false;
-            Elapsed = 0f;
+            bossPhase = false;  // Cho phép gọi boss của phòng kế tiếp.
+            Elapsed = 0f;  // Đặt lại đồng hồ phòng, giữ nguyên thời gian cả lượt.
             var stats = Player != null ? Player.GetComponent<PlayerStats>() : null;
             if (stats != null) stats.RechargeFull();
             Current = State.Transition;
-            transitionTimer = TransitionDuration;
+            transitionTimer = TransitionDuration;  // Update đếm ngược trong lúc hiện thông báo.
             Time.timeScale = 0f;
             ApplyLevel(campaign.Index);
         }
@@ -137,13 +137,13 @@ namespace VacuumSurvivor
         void ApplyLevel(int index)
         {
             var cfg = levels[index];
-            sliceDuration = cfg.duration;
+            sliceDuration = cfg.duration;  // Dùng mốc của phòng vừa chọn cho SliceClock.
 
             var spawner = FindAnyObjectByType<EnemySpawner>();
             if (spawner != null)
             {
                 spawner.Reconfigure(cfg.waves, cfg.bossPrefab);
-                spawner.ClearLive();
+                spawner.ClearLive();  // Dọn quái cũ mà không tính thêm mạng hạ gục.
             }
 
             var room = RoomBounds.Instance;
@@ -152,18 +152,18 @@ namespace VacuumSurvivor
                 room.SelectLayout(index);
                 if (Player != null && Player.TryGetComponent<Rigidbody2D>(out var body))
                 {
-                    body.position = room.ClearPosition(body.position, RoomBounds.RadiusOf(body.gameObject));
-                    body.linearVelocity = Vector2.zero;
+                    body.position = room.ClearPosition(body.position, RoomBounds.RadiusOf(body.gameObject));  // Tránh đặt tâm robot trong đồ đạc mới.
+                    body.linearVelocity = Vector2.zero;  // Xóa vận tốc của phòng cũ.
                 }
                 MoveToClearPositions(room, FindObjectsByType<Dust>());
                 MoveToClearPositions(room, FindObjectsByType<PowerUp>());
                 MoveToClearPositions(room, FindObjectsByType<ChargingDock>());
             }
 
-            GameEvents.RaiseLevelChanged(index, cfg.name);
+            GameEvents.RaiseLevelChanged(index, cfg.name);  // Báo cho HUD và các bên lắng nghe sau khi đổi xong phòng.
         }
 
-        // A new layout can put furniture on top of existing pickups and docks.
+        // Sau khi đổi bản đồ, bụi, vật phẩm hoặc đế sạc cũ có thể nằm trong nội thất mới.
         static void MoveToClearPositions(RoomBounds room, Component[] items)
         {
             foreach (var item in items)
@@ -176,7 +176,7 @@ namespace VacuumSurvivor
         public static void Restart()
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);  // Tải lại scene hiện tại để bắt đầu lượt mới.
         }
 
         public void Win()
@@ -184,7 +184,7 @@ namespace VacuumSurvivor
             if (Current != State.Playing) return;
             Current = State.Won;
             Time.timeScale = 0f;
-            RunTracker.Instance?.FinishRun(true);
+            RunTracker.Instance?.FinishRun(true);  // Chốt điểm trước khi EndScreen nhận Won.
             GameEvents.RaiseWon();
         }
 
@@ -193,11 +193,11 @@ namespace VacuumSurvivor
             if (Current != State.Playing) return;
             Current = State.Lost;
             Time.timeScale = 0f;
-            RunTracker.Instance?.FinishRun(false);
+            RunTracker.Instance?.FinishRun(false);  // Dùng cùng cách tính điểm nhưng bỏ thưởng thắng.
             GameEvents.RaiseLost();
         }
 
-        // Trash and dust pickups never physically collide; dust is gathered through triggers.
+        // Bỏ va chạm giữa địch và vật phẩm. Robot vẫn có thể nhặt bụi qua trigger.
         static void SetupCollisionMatrix()
         {
             int enemy = LayerMask.NameToLayer("Enemy");

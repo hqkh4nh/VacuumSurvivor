@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using VacuumSurvivor;
 
+// Tách kiểm tra phần hiển thị khỏi thao tác chơi bằng cách gán dữ liệu và gọi hàm cập nhật qua reflection.
 public class LoadoutHUDTests
 {
     const string PrefabPath = "Assets/Prefabs/UI/HUD.prefab";
@@ -16,6 +17,7 @@ public class LoadoutHUDTests
     static void Call(object target, string method) =>
         target.GetType().GetMethod(method, Private).Invoke(target, null);
 
+    // Pin rất thấp vẫn hiện 1%. Đúng 45/150 là 30% nên không hiện cảnh báo pin yếu.
     [TestCase(15f, 100f, "PIN YẾU · 15%")]
     [TestCase(0.1f, 100f, "PIN YẾU · 1%")]
     [TestCase(45f, 150f, "PIN 30%")]
@@ -57,6 +59,7 @@ public class LoadoutHUDTests
         }
     }
 
+    // So sánh cùng một ô trang bị trước khi sở hữu, khi mở khóa và sau khi nâng cấp.
     [Test]
     public void Equipment_bar_updates_when_a_weapon_is_acquired_and_levelled()
     {
@@ -98,6 +101,7 @@ public class LoadoutHUDTests
         }
     }
 
+    // Giả lập thời gian kỹ năng để kiểm tra lớp phủ, viền và nhãn khi đang dùng, đang hồi và đã sẵn sàng.
     [Test]
     public void Skill_slots_update_vertical_cooldown_fill_active_and_ready_states()
     {

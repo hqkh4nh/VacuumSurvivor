@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    // Slices the PixelFX exports and shares a bounded set of renderers for a scene.
+    // Cắt ảnh chứa nhiều khung thành chuỗi sprite và tái sử dụng một số SpriteRenderer giới hạn trong scene.
     internal sealed class WorldFeedback : MonoBehaviour
     {
         const int FramesPerSecond = 20;
@@ -38,6 +38,7 @@ namespace VacuumSurvivor
             effects.Play(effects.pickupFrames, position, color, 1.4f, 0f, 1.9f);
         }
 
+        // Dư ảnh lướt giữ lại hình robot ở vị trí cũ rồi mờ dần, không cần tạo thêm robot có va chạm.
         public static void DashEcho(SpriteRenderer source)
         {
             if (!Application.isPlaying || source == null || source.sprite == null) return;
@@ -69,11 +70,12 @@ namespace VacuumSurvivor
         void Awake()
         {
             hitFrames = LoadFrames("hit-spark", 136, 80, 3, 11, new Vector2(44f / 136f, 16f / 80f));
-            // The burst starts 30 pixels above the original ground pivot.
+            // Hiệu ứng nhặt bắt đầu cao hơn điểm gốc dưới sàn 30 pixel nên cần điều chỉnh tâm sprite.
             pickupFrames = LoadFrames("collect-burst", 112, 108, 6, 28, new Vector2(0.5f, 44f / 108f));
             splashFrames = LoadFrames("water-splash", 176, 100, 6, 45, new Vector2(0.5f, 0.22f), 6);
         }
 
+        // Chia dư lấy cột, chia nguyên lấy hàng. Đảo Y vì ảnh được đọc từ hàng trên còn Rect lấy gốc dưới trái.
         static Sprite[] LoadFrames(string name, int width, int height, int columns, int count, Vector2 pivot, int first = 0)
         {
             var atlas = Resources.Load<Texture2D>("Presentation/" + name);
@@ -94,7 +96,7 @@ namespace VacuumSurvivor
         {
             if (frames == null) return;
 
-            // Reserve the first slots for pickups. Dense combat can drop incidental sparks.
+            // Dành bốn chỗ đầu cho hiệu ứng nhặt đồ để tia lửa lúc đông quái không chiếm hết.
             int first = frames == pickupFrames ? 0 : 4;
             int last = first == 0 ? 4 : slots.Length;
             var slot = RentSlot(first, last);
@@ -131,6 +133,7 @@ namespace VacuumSurvivor
             return null;
         }
 
+        // Dư ảnh chỉ giảm độ đục. Với hoạt ảnh, lấy tuổi nhân số khung mỗi giây để tìm sprite hiện tại.
         void Update()
         {
             foreach (var slot in slots)
@@ -160,6 +163,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Hủy các sprite được tạo khi cắt ảnh để giải phóng tài nguyên cùng scene.
         void OnDestroy()
         {
             if (instance == this) instance = null;

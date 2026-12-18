@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace VacuumSurvivor
 {
-    /// One row of the high-score board. Serializable so SaveSystem can write it as JSON.
+    /// Một dòng kết quả có thể chuyển thành JSON để SaveSystem lưu trên máy.
     [Serializable]
     public struct HighScoreEntry
     {
@@ -14,18 +14,16 @@ namespace VacuumSurvivor
         public string date;
     }
 
-    /// The top-5 board. Pure, so it is unit-testable in EditMode; persistence lives in SaveSystem.
+    /// Tách quy tắc chọn 5 điểm cao nhất khỏi việc đọc ghi tệp để dễ kiểm thử.
     public static class HighScoreTable
     {
         public const int Capacity = 5;
 
-        /// Returns a new board with the entry folded in, sorted by score descending and trimmed to
-        /// five. A tie keeps the already-present entry ahead of the newcomer.
+        /// Sao chép danh sách trước khi thêm kết quả để giữ nguyên bảng đầu vào.
         public static List<HighScoreEntry> Insert(List<HighScoreEntry> table, HighScoreEntry entry)
         {
             var combined = new List<HighScoreEntry>(table) { entry };
-            // OrderByDescending is a stable sort, and the new entry is last, so on a tie the
-            // existing rows stay ahead of it.
+            // Sắp xếp ổn định giữ nguyên thứ tự khi bằng điểm, nên người có điểm trước đứng trên.
             return combined.OrderByDescending(e => e.score).Take(Capacity).ToList();
         }
     }

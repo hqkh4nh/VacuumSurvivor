@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Bundles synthesized waveforms into AudioClips — SpriteFactory's counterpart for sound, so the
-    /// project ships no imported audio. SFX are short tones; the music is a looping arpeggio.
+    /// Ghép các mẫu âm do ToneSynth tính thành AudioClip để Sfx phát. Mỗi hiệu ứng có tần số và thời lượng riêng.
     public static class SoundFactory
     {
         public const int Rate = 44100;
 
+        // AudioClip có một kênh. Rate 44.100 nghĩa là mỗi giây có 44.100 mẫu âm thanh.
         public static AudioClip Clip(string name, float[] samples, int rate)
         {
             var clip = AudioClip.Create(name, samples.Length, 1, rate, false);
@@ -15,6 +15,7 @@ namespace VacuumSurvivor
             return clip;
         }
 
+        // Ví dụ tiếng bắn dùng sóng vuông 640 Hz dài 0,09 giây, tương ứng 3.969 mẫu ở tần số lấy mẫu trên.
         public static AudioClip Shoot() =>
             Clip("sfx_shoot", ToneSynth.Tone(640f, 0.09f, Rate, ToneSynth.Wave.Square, 0.005f, 0.07f), Rate);
         public static AudioClip Pickup() =>
@@ -25,6 +26,7 @@ namespace VacuumSurvivor
             Clip("sfx_levelup", ToneSynth.Arp(new[] { 523f, 659f, 784f }, 0.08f, Rate, ToneSynth.Wave.Square), Rate);
         public static AudioClip Boss() =>
             Clip("sfx_boss", ToneSynth.Arp(new[] { 196f, 165f, 131f }, 0.16f, Rate, ToneSynth.Wave.Square), Rate);
+        // Ghép tiếng chuông và giai điệu thắng, chừa khoảng im lặng xấp xỉ 1/8 giây giữa hai đoạn.
         public static AudioClip Win()
         {
             var bell = ToneSynth.Arp(new[] { 1319f, 1568f, 1319f, 1568f }, 0.09f, Rate, ToneSynth.Wave.Sine);

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Fires at the nearest visible trash on a cooldown; extra shots fan out around the aim.
+    /// Vòi xịt nước tự tìm quái gần có đường bắn thông thoáng. Projectile xử lý va chạm sau khi viên nước rời nòng.
     public class ProjectileWeapon : WeaponBase
     {
         [SerializeField] GameObjectPool pool;
@@ -12,7 +12,7 @@ namespace VacuumSurvivor
         [SerializeField] int[] shots = { 1, 1, 2, 2, 3 };
         [SerializeField] float[] range = { 6f, 6.5f, 7f, 7.5f, 8f };
         [SerializeField] float speed = 13f;
-        [SerializeField] float spread = 30f;   // total fan angle across a multi-shot volley
+        [SerializeField] float spread = 30f;   // Góc xòe dùng để tính độ lệch giữa các viên trong cùng loạt.
 
         public GameObjectPool Pool { get => pool; set => pool = value; }
         public override WeaponKind Kind => WeaponKind.Projectile;
@@ -38,12 +38,14 @@ namespace VacuumSurvivor
             if (cooldownLeft > 0f) return;
 
             ProjectileTuning t = ProjectileStats.For(damage, cooldown, shots, range, speed, Level);
+            // Chỉ bắt đầu hồi chiêu và phát âm thanh khi tìm được hướng bắn.
             if (!TryAim(t, out var aim)) return;
             Fire(aim, t);
             cooldownLeft = t.Cooldown;
             GameEvents.RaiseShot();
         }
 
+        // So sánh khoảng cách bình phương giữa các mục tiêu có thể nhận sát thương, bỏ qua mục tiêu bị tường chắn.
         bool TryAim(ProjectileTuning tuning, out Vector2 aim)
         {
             Vector2 origin = transform.position;
@@ -59,6 +61,7 @@ namespace VacuumSurvivor
                 if (distance <= 0.0001f || distance >= best || Projectile.IsObstructed(origin, target)) continue;
                 best = distance;
                 var body = candidate.attachedRigidbody;
+                // Thử đón đầu theo vận tốc của quái. Nếu điểm dự đoán ngoài tầm hoặc bị chắn thì ngắm vị trí hiện tại.
                 Vector2 lead = body != null ? Targeting.Lead(offset, body.linearVelocity, tuning.Speed) : offset;
                 aim = lead.sqrMagnitude > 0.0001f && lead.sqrMagnitude <= tuning.Range * tuning.Range &&
                       !Projectile.IsObstructed(origin, origin + lead) ? lead.normalized : offset.normalized;
@@ -75,6 +78,7 @@ namespace VacuumSurvivor
             Vector2 muzzle = origin + aim * 0.3f;
             if (!Projectile.IsObstructed(origin, muzzle))
                 WorldFeedback.Hit(muzzle, aim, new Color(0.4f, 0.9f, 1f), 0.5f + 0.12f * t.Shots);
+            // Phép chia nguyên cho 2 tạo dãy 0, 1, 1, 2, 2. Viên đầu đi thẳng, các viên tiếp lệch luân phiên hai bên.
             for (int i = 0; i < t.Shots; i++)
             {
                 int side = (i % 2 == 0) == mirrorVolley ? -1 : 1;

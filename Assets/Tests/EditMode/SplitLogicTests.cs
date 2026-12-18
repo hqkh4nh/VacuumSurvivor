@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Cờ cho phép tách và số con là hai đầu vào riêng. Thử số con tùy chọn để tránh vô tình gắn cứng giá trị 2.
 public class SplitLogicTests
 {
     [Test]

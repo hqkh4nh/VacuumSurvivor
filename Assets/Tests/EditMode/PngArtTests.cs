@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools.Utils;
 using VacuumSurvivor;
 
+// Kiểm tra từ thiết lập nhập ảnh tới cách prefab và scene sử dụng sprite.
 public class PngArtTests
 {
     const string Art = "Assets/Art/Soft2D/";
@@ -23,6 +24,7 @@ public class PngArtTests
         Assert.That(importer.DoesSourceTextureHaveAlpha(), Is.EqualTo(transparent));
     }
 
+    // Nếu còn ProceduralSprite hoặc màu phủ sai thì PNG của bụi bông có thể bị thay thế hoặc biến màu.
     [Test]
     public void Dust_bunny_prefab_uses_painted_art_without_a_procedural_override_or_color_tint()
     {
@@ -35,6 +37,7 @@ public class PngArtTests
         Assert.That(prefab.GetComponent<CircleCollider2D>().radius, Is.EqualTo(0.35f));
     }
 
+    // Đọc scene để phát hiện trường hợp prefab đúng nhưng phiên bản đặt trong phòng lại bị ghi đè.
     [Test]
     public void Game_scene_uses_robot_and_authored_floor_PNGs_with_the_original_colliders()
     {
@@ -64,6 +67,7 @@ public class PngArtTests
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
+    // Thử trúng đòn rồi tái sử dụng để chắc chắn ảnh mới vẫn lóe sáng và trở về màu gốc.
     [Test]
     public void Painted_enemy_flashes_on_damage_and_restores_its_color_when_reused()
     {

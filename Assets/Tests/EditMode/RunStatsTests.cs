@@ -2,8 +2,10 @@ using NUnit.Framework;
 using VacuumSurvivor;
 using UnityEngine;
 
+// Kiểm tra dữ liệu dùng để tính điểm và phần thưởng khi thắng.
 public class RunStatsTests
 {
+    // Khi nhặt 100 bụi và tăng nhiều cấp, sự kiện tính điểm phải báo đủ 100 dù thanh tiến độ chỉ còn phần dư.
     [Test]
     public void DustCollectionReportsFullPickupEvenWhenItSpansLevels()
     {
@@ -26,6 +28,7 @@ public class RunStatsTests
         }
     }
 
+    // Với 100 bụi, 50 quái và 300 giây, điểm cơ bản là 1.850. Thắng mới cộng thêm 5.000.
     [Test]
     public void Score_without_win_bonus()
     {

@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace VacuumSurvivor.EditorTools
 {
-    /// Forces Play Mode in the Editor to start from MainMenu.unity unless toggled off for quick
-    /// scene debugging or while Unity Test Framework is running tests.
+    /// Chỉ chạy trong Unity Editor. Khi bấm Play, ưu tiên mở MainMenu dù đang chỉnh scene Game.
+    /// Có thể tắt tùy chọn khi cần thử riêng scene hiện tại.
     [InitializeOnLoad]
     public static class BootFromMainMenu
     {
@@ -18,6 +18,7 @@ namespace VacuumSurvivor.EditorTools
 
         static readonly TestRunGuard Guard = new TestRunGuard();
 
+        // Trình khởi tạo static đăng ký với Test Runner để tạm bỏ ép mở menu trong lúc chạy kiểm thử.
         static BootFromMainMenu()
         {
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
@@ -25,6 +26,7 @@ namespace VacuumSurvivor.EditorTools
             EditorApplication.delayCall += Apply;
         }
 
+        // EditorPrefs lưu lựa chọn trên máy người dùng. Lần đầu chưa có giá trị thì mặc định bật.
         static bool Enabled
         {
             get => EditorPrefs.GetBool(PrefKey, true);
@@ -38,6 +40,7 @@ namespace VacuumSurvivor.EditorTools
             Apply();
         }
 
+        // Unity gọi hàm kiểm tra menu để cập nhật dấu chọn bên cạnh lệnh.
         [MenuItem(MenuPath, true)]
         static bool ValidateToggle()
         {
@@ -45,6 +48,7 @@ namespace VacuumSurvivor.EditorTools
             return true;
         }
 
+        // playModeStartScene chỉ định scene mở khi Play trong Editor. Thứ tự scene trong bản build do VSBuild thiết lập.
         public static void Apply()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode)
@@ -58,6 +62,7 @@ namespace VacuumSurvivor.EditorTools
             if (scene != null) EditorSceneManager.playModeStartScene = scene;
         }
 
+        // Gỡ scene khởi động khi bắt đầu chạy test và hẹn đặt lại ở lượt cập nhật Editor sau khi chạy xong.
         sealed class TestRunGuard : ICallbacks
         {
             public void RunStarted(ITestAdaptor testsToRun)

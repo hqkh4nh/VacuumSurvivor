@@ -1,7 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure battery math — the game's health stand-in. Drains over time, takes hits, recharges,
-    /// and always stays clamped to 0..Max. No Unity types, so it is unit-testable in EditMode.
+    /// Mô hình pin độc lập với Unity. Giữ Current trong khoảng từ 0 đến Max sau khi hao pin, trúng đòn hoặc sạc.
     public class BatteryModel
     {
         public float Max { get; private set; }
@@ -15,6 +14,7 @@ namespace VacuumSurvivor
 
         public bool IsDead => Current <= 0f;
 
+        // Nhân tốc độ với số giây dt để tổng lượng pin hao không phụ thuộc số khung hình.
         public void Tick(float dt, float drainPerSec) => Current = Clamp(Current - drainPerSec * dt);
 
         public void Damage(float amount) => Current = Clamp(Current - amount);
@@ -25,7 +25,7 @@ namespace VacuumSurvivor
 
         public void Add(float amount) => Current = Clamp(Current + amount);
 
-        // Capacity upgrade: raise Max and, when healAdded, top up by the same amount.
+        // Nâng dung lượng có thể bù thêm đúng phần vừa tăng. Ví dụ 60/100 thêm 20 thành 80/120 nếu healAdded bật.
         public void AddMax(float amount, bool healAdded)
         {
             Max += amount;

@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
+    // Vệt lau có sát thương mỗi giây, khoảng cách thời gian giữa hai lần thả, tuổi thọ và kích thước.
     public struct TrailTuning
     {
         public float Dps;
@@ -10,7 +11,7 @@ namespace VacuumSurvivor
         public float Width;
     }
 
-    /// Pure resolver for the mop-trail weapon's per-level stats. Index 0 is level 1; out-of-range clamps.
+    /// Mỗi cấp đọc một phần tử ở từng mảng. Nếu cấp vượt số phần tử thì dùng phần tử cuối.
     public static class TrailStats
     {
         public static TrailTuning For(float[] dps, float[] interval, float[] lifetime, float[] width, int level)

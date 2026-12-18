@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Per-type trash stats. Keeping these in a ScriptableObject lets the whole roster be balanced
-    /// in the Inspector without recompiling, and lets several trash types share one behaviour class.
+    /// Asset chứa chỉ số dùng chung của một loại quái. Chỉnh ở Inspector để nhiều prefab có thể dùng cùng lớp hành vi.
+    /// Máu còn lại của từng con được lưu riêng trong Health.
     [CreateAssetMenu(menuName = "VacuumSurvivor/Enemy")]
     public class EnemyData : ScriptableObject
     {
@@ -32,7 +32,7 @@ namespace VacuumSurvivor
         public float recoverTime = 0.6f;
 
         [Header("Hazard only")]
-        public float lifetime;        // 0 = permanent
+        public float lifetime;        // 0 nghĩa là không tự biến mất theo thời gian.
         public bool indestructible;
 
         [Header("Snake only")]

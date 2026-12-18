@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Smoothly tracks a target in the XY plane, keeping the camera's own depth.
+    /// Bám theo robot trên mặt phẳng XY và giữ nguyên độ sâu Z của camera.
     [RequireComponent(typeof(Camera))]
     public class CameraFollow : MonoBehaviour
     {
@@ -14,6 +14,7 @@ namespace VacuumSurvivor
 
         public Transform Target { get => target; set => target = value; }
 
+        // LateUpdate chạy sau Update để lấy vị trí mục tiêu sau khi các script đã cập nhật.
         void LateUpdate()
         {
             if (target == null) return;
@@ -25,6 +26,7 @@ namespace VacuumSurvivor
                 view = GetComponent<Camera>();
                 preferredSize = view.orthographicSize;
             }
+            // orthographicSize là nửa chiều cao. Nhân với aspect để có nửa chiều rộng và thu khung nhìn cho vừa phòng.
             if (room != null)
                 view.orthographicSize = Mathf.Min(preferredSize, room.OuterArea.height * 0.5f, room.OuterArea.width / (2f * view.aspect));
             Vector2 halfView = new Vector2(view.orthographicSize * view.aspect, view.orthographicSize);
@@ -33,7 +35,7 @@ namespace VacuumSurvivor
                 Vector2 center = RoomGeometry.Clamp(room.OuterArea, goal, halfView);
                 goal.x = center.x; goal.y = center.y;
             }
-            // Exponential smoothing: frame-rate independent, no overshoot.
+            // Hệ số mũ giúp chuyển động mượt khi FPS thay đổi. Ép lại kết quả vì camera cũ có thể ở ngoài phòng mới.
             Vector3 next = Vector3.Lerp(transform.position, goal, 1f - Mathf.Exp(-smooth * Time.deltaTime));
             if (room != null)
             {

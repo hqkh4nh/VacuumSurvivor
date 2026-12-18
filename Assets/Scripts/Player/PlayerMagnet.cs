@@ -3,8 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace VacuumSurvivor
 {
-    /// Pulls nearby dust toward the robot and collects it. The radius grows with the Nam châm
-    /// upgrade via RadiusMultiplier.
+    /// Hút bụi để lên cấp. SuctionWeapon xử lý sát thương lên địch riêng.
     [RequireComponent(typeof(PlayerStats))]
     public class PlayerMagnet : MonoBehaviour
     {
@@ -15,6 +14,7 @@ namespace VacuumSurvivor
         [SerializeField, Min(0f)] float bonusRadius = 3.5f;
 
         public float RadiusMultiplier { get; set; } = 1f;
+        // Với hệ số 1, phím E tăng bán kính mặc định từ 1,5 lên 5 trong 2,5 giây.
         public float Radius => baseRadius * RadiusMultiplier + (BoostRemaining > 0f ? bonusRadius : 0f);
         public float BoostDuration => boostDuration;
         public float BoostCooldownDuration => boostCooldown;
@@ -27,7 +27,7 @@ namespace VacuumSurvivor
         float boostUntil;
         float boostReadyAt;
 
-        /// Expands the boosted radius and reduces its recharge.
+        /// Tăng phạm vi khi bật E và giảm hồi chiêu một giây, giữ thời gian hồi ít nhất bằng thời lượng hiệu ứng.
         public void UpgradeBoost(float radius)
         {
             bonusRadius += radius;
@@ -35,7 +35,7 @@ namespace VacuumSurvivor
             boostReadyAt -= 1f;
         }
 
-        /// Activates the temporary suction boost if off cooldown.
+        /// Tính cả hai mốc từ thời điểm kích hoạt. Hồi chiêu đã chạy trong lúc kỹ năng có hiệu lực.
         public bool TryTriggerBoost()
         {
             if (!GameManager.AcceptsPlayerInput) return false;
@@ -60,12 +60,14 @@ namespace VacuumSurvivor
             if (Keyboard.current?.eKey.wasPressedThisFrame == true) TryTriggerBoost();
 
             AnimateBoost();
+            // Lọc lớp Pickup trước rồi chỉ kéo đối tượng có Dust, tránh kéo nhầm đế sạc và vật phẩm.
             var hits = Physics2D.OverlapCircleAll(transform.position, Radius, pickupMask);
             foreach (var h in hits)
             {
                 var dust = h.GetComponent<Dust>();
                 if (dust == null) continue;
                 dust.PullToward(transform.position);
+                // Bụi trong phạm vi hút vẫn cần bay đến gần robot mới được tính. Bình phương hai vế để tránh lấy căn.
                 if (((Vector2)h.transform.position - (Vector2)transform.position).sqrMagnitude <= collectDistance * collectDistance)
                 {
                     stats.AddDust(dust.Value);
@@ -82,6 +84,7 @@ namespace VacuumSurvivor
                 return;
             }
 
+            // Tạo hiệu ứng ở lần dùng đầu, các lần sau chỉ bật lại và thay đổi kích thước theo bán kính.
             if (boostFlow == null)
             {
                 var effect = new GameObject("Magnet Boost Flow");

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Drops pooled dust wherever trash dies, scattered a little so a kill reads as a small burst.
+    /// Nghe EnemyDied để rải bụi quanh vị trí quái chết. Trả quái về pool khi đổi phòng không phát sự kiện này.
     public class DustSpawner : MonoBehaviour
     {
         [SerializeField] GameObject dustPrefab;
@@ -23,6 +23,7 @@ namespace VacuumSurvivor
         void OnEnable() => EnemyBase.EnemyDied += Spawn;
         void OnDisable() => EnemyBase.EnemyDied -= Spawn;
 
+        // Giới hạn từ 1 đến 6 hạt mỗi lần, mỗi hạt giá trị 1. Độ lệch tối đa ban đầu là 0,3 đơn vị.
         void Spawn(Vector2 pos, int amount)
         {
             int n = Mathf.Clamp(amount, 1, 6);

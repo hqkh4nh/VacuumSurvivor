@@ -2,16 +2,18 @@ using NUnit.Framework;
 using UnityEngine;
 using VacuumSurvivor;
 
+// So sánh hình dạng và vị trí các đường tại nhiều thời điểm để kiểm tra hướng chuyển động của hiệu ứng.
 public class WeaponMotionTests
 {
     static void DestroyEffect(GameObject owner)
     {
-        // EditMode fixtures invoke lifecycle callbacks explicitly because these effects run in Play Mode.
+        // EditMode gọi thủ công các hàm vòng đời vốn được Unity tự gọi khi chơi để dọn tài nguyên của hiệu ứng.
         foreach (var component in owner.GetComponents<MonoBehaviour>())
             component.GetType().GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(component, null);
         Object.DestroyImmediate(owner);
     }
 
+    // Dòng hút phải cong và các hạt tiến dần về tâm.
     [Test]
     public void Suction_has_curved_streams_and_dust_that_travels_inward()
     {
@@ -47,6 +49,7 @@ public class WeaponMotionTests
         Assert.That(material == null, Is.True, "Effect cleanup must release its shared material.");
     }
 
+    // Sóng còi phải lan ra ngoài lệch nhịp, tia sáng ở tâm chỉ tồn tại lúc đầu.
     [Test]
     public void Horn_has_staggered_outward_arcs_and_a_short_central_flash()
     {
@@ -84,6 +87,7 @@ public class WeaponMotionTests
         Assert.That(material == null, Is.True);
     }
 
+    // Kiểm tra hiệu ứng thật sự gắn vào các đối tượng hiển thị của vũ khí.
     [Test]
     public void Weapons_attach_motion_effects_to_their_existing_visual_roots()
     {

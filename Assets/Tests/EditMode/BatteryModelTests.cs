@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Thử riêng mô hình pin bằng thời gian giả lập, không cần tạo GameObject. Mỗi Assert đối chiếu với lượng pin tính trước.
 public class BatteryModelTests
 {
     [Test]
@@ -19,6 +20,7 @@ public class BatteryModelTests
         Assert.AreEqual(70f, b.Current, 1e-4f);
     }
 
+    // Sát thương vượt pin còn lại phải đưa pin về 0 và đồng thời báo hết pin.
     [Test]
     public void Current_clamps_at_zero_and_reports_dead()
     {
@@ -28,6 +30,7 @@ public class BatteryModelTests
         Assert.IsTrue(b.IsDead);
     }
 
+    // Sạc quá mức chỉ được đầy tới Max.
     [Test]
     public void Charge_clamps_at_max()
     {

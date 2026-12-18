@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Tất lẻ: stands still and telegraphs, then lunges in a straight line toward where the player
-    /// was at the moment the dash began. Timing lives in DashCycle; this applies it to the body.
+    /// Tất lẻ đứng yên báo trước rồi lao theo hướng đã khóa. Người chơi có thể né bằng cách đổi hướng sau đó.
     public class DasherEnemy : EnemyBase
     {
         [SerializeField] Color telegraphColor = new Color(0.95f, 0.85f, 0.3f);
@@ -12,6 +11,7 @@ namespace VacuumSurvivor
         Vector2 dashDir;
         bool wasTelegraphing;
 
+        // Tạo lại chu kỳ khi lấy từ pool để con vừa xuất hiện luôn bắt đầu bằng ngắm.
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -23,6 +23,7 @@ namespace VacuumSurvivor
         protected override void Move()
         {
             var d = cycle.Tick(Time.fixedDeltaTime);
+            // Chỉ lấy hướng một lần. Nếu cập nhật liên tục trong lúc lao thì quái sẽ bẻ lái đuổi theo robot.
             if (d.StartedDash && player != null)
                 dashDir = ((Vector2)player.position - rb.position).normalized;
 

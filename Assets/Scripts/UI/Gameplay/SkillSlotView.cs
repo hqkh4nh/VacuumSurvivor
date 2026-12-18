@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Square skill slot with vertical cooldown fill, active pulse, ready flash, and optional click trigger.
+    /// Hiển thị trạng thái kỹ năng trên HUD bằng lớp phủ dọc, số giây và viền báo sẵn sàng.
     public sealed class SkillSlotView : MonoBehaviour
     {
         [SerializeField] Image iconImage;
@@ -51,6 +51,7 @@ namespace VacuumSurvivor
             if (activeBorder != null) activeBorder.enabled = false;
         }
 
+        // Nối thao tác bấm vào hàm HUD truyền đến, dùng chung quy tắc với phím Space hoặc E.
         public void BindAction(UnityAction onClick)
         {
             if (triggerButton == null) return;
@@ -58,7 +59,7 @@ namespace VacuumSurvivor
             if (onClick != null) triggerButton.onClick.AddListener(onClick);
         }
 
-        /// Updates vertical fill, countdown label, and active/ready visual feedback.
+        /// Phân biệt khóa, đang dùng, đang hồi và sẵn sàng. Ưu tiên thời gian tác dụng khi kỹ năng vẫn còn hiệu lực.
         public void SetState(
             float cooldownRemaining,
             float cooldownTotal,
@@ -94,6 +95,7 @@ namespace VacuumSurvivor
             cachedLocked = false;
 
             bool cooling = !isActive && cooldownRemaining > 0.01f;
+            // Chỉ lóe viền đúng lúc vừa hồi xong. Nếu luôn bật lúc sẵn sàng thì viền sẽ sáng liên tục.
             if (isActive || cooling)
                 flashLeft = 0f;
             else if (wasOnCooldown)
@@ -125,6 +127,7 @@ namespace VacuumSurvivor
                 ? Mathf.CeilToInt(activeRemaining * 10f)
                 : cooling ? Mathf.CeilToInt(cooldownRemaining * 10f) : 0;
 
+            // Lưu số phần mười giây đã hiển thị để tránh tạo chuỗi mới mỗi khung hình khi giá trị chưa đổi.
             if (timerText != null && (tenths != cachedTenths || isActive != cachedActive))
             {
                 cachedTenths = tenths;
@@ -171,7 +174,7 @@ namespace VacuumSurvivor
                 }
             }
 
-            // Pop the child icon so this does not fight UIButtonFeedback scaling on the slot root.
+            // Phóng to riêng hình con để không ghi đè tỉ lệ mà UIButtonFeedback áp dụng lên cả ô.
             if (iconImage != null)
             {
                 float targetScale = flashLeft > 0f ? 1f + 0.14f * (flashLeft / FlashDuration) : 1f;

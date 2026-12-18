@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Draws staggered broken sound waves and a brief flash at the robot when the horn fires.
+    /// Dùng các cung tròn lệch nhịp và tia chớp gần robot để biểu diễn âm thanh của còi.
     public class HornPulseEffect : MonoBehaviour
     {
         const int WaveCount = 3;
@@ -29,7 +29,7 @@ namespace VacuumSurvivor
         {
             Build();
             progress = Mathf.Clamp01(progress);
-            // The parent already expands with the leading wave; compensate for its current scale.
+            // Đối tượng cha đã phóng to theo sóng đầu, chia cho đường kính hiện tại để tránh nhân tỉ lệ hai lần.
             float diameter = Mathf.Max(0.001f, 2f * radius * progress);
             for (int wave = 0; wave < WaveCount; wave++)
             {
@@ -53,6 +53,7 @@ namespace VacuumSurvivor
                     }
                 }
             }
+            // Tám tia sáng cách nhau 45 độ và chỉ hiện trong 28% đầu của hiệu ứng.
             for (int i = 0; i < flash.Length; i++)
             {
                 var line = flash[i];

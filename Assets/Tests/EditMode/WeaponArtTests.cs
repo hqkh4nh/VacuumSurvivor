@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra cả prefab vũ khí nhập từ PNG và các hiệu ứng do script tạo lúc chạy.
 public class WeaponArtTests
 {
     const string Art = "Assets/Art/Soft2D/Weapons/";
@@ -66,6 +67,7 @@ public class WeaponArtTests
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
+    // Đường kính vòng bằng một đơn vị giúp đối chiếu trực tiếp tỉ lệ hiển thị với phạm vi vũ khí.
     [Test]
     public void Generated_weapon_ring_has_clear_center_soft_edge_and_unit_diameter()
     {
@@ -89,6 +91,7 @@ public class WeaponArtTests
         finally { Object.DestroyImmediate(sprite); Object.DestroyImmediate(texture); }
     }
 
+    // Biến đổi độ mờ của sóng còi không được làm đổi bán kính tác dụng.
     [Test]
     public void Push_pulse_fades_without_changing_its_damage_radius()
     {
@@ -115,6 +118,7 @@ public class WeaponArtTests
         finally { Object.DestroyImmediate(root); }
     }
 
+    // Đối chiếu nét tia LIDAR qua đầu bo tròn, độ rộng đầu cuối và màu trên LineRenderer.
     [Test]
     public void Laser_beams_have_rounded_caps_taper_and_cool_colors()
     {
@@ -138,6 +142,7 @@ public class WeaponArtTests
         finally { Object.DestroyImmediate(root); if (material != null) Object.DestroyImmediate(material); }
     }
 
+    // Thử lúc thường và lúc sạc để phát hiện trường hợp vòng hiển thị không khớp tầm hút thật.
     [Test]
     public void Suction_visual_tracks_exact_range_including_dock_overdrive()
     {

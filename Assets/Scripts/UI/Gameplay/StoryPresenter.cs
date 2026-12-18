@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Short asides from the robot. Gameplay alerts always have their own HUD space.
+    /// Xếp lời thoại ngắn của robot vào hàng đợi riêng để không chiếm chỗ cảnh báo trên HUD.
     public sealed class StoryPresenter : MonoBehaviour
     {
         [SerializeField] CanvasGroup bubble;
@@ -72,6 +72,7 @@ namespace VacuumSurvivor
             if (room < Boss.Length) pending.Enqueue(Boss[room]);
         }
 
+        // Các cờ đánh dấu lần nhặt bụi, pin yếu và sạc đầu tiên giúp tránh lặp lời thoại ở mỗi sự kiện.
         void Collect(int amount)
         {
             if (foundDust || amount <= 0) return;
@@ -93,6 +94,7 @@ namespace VacuumSurvivor
             pending.Enqueue("Phù… đỡ rồi.");
         }
 
+        // Ẩn lời thoại khi game dừng. Khi chơi tiếp, đọc lần lượt và giảm độ đục trong 0,35 giây cuối.
         void Update()
         {
             var game = GameManager.Instance;

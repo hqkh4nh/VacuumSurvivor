@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// The parked vacuum is scenery until the real boss enters the kitchen.
+    /// Máy hút bụi đỗ trong bếp là vật trang trí. Khi EnemySpawner gọi boss thật, ẩn hình này đi.
     public sealed class SleepingVacuum : MonoBehaviour
     {
         void OnEnable() => GameEvents.BossPhase += Wake;

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra hướng của dây sạc trong một chu kỳ. Tích vô hướng với hướng tới robot cho biết quái có quay ngược hay không.
 public class SnakeWeaveTests
 {
     [Test]
@@ -16,6 +17,7 @@ public class SnakeWeaveTests
         }
     }
 
+    // Tại một phần tư và ba phần tư chu kỳ, độ lệch ngang phải trái dấu để tạo chuyển động uốn qua lại.
     [Test]
     public void Perpendicular_offset_flips_sign_between_a_quarter_and_three_quarter_period()
     {

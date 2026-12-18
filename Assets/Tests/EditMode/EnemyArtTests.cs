@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Mỗi bộ dữ liệu so sánh ảnh và chỉ số của một loại quái để tránh thay đổi cách chơi khi thay hình.
 public class EnemyArtTests
 {
     const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -38,6 +39,7 @@ public class EnemyArtTests
         Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Bilinear));
     }
 
+    // Kiểm tra danh sách pool còn có cả quái con do cục tóc sinh ra, dù nó không nhất thiết xuất hiện trực tiếp trong đợt.
     [Test]
     public void Every_wave_enemy_and_the_small_splitter_child_has_a_registered_spawn_pool()
     {
@@ -64,6 +66,7 @@ public class EnemyArtTests
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
+    // Chướng ngại hết hạn không phát EnemyDied nhưng vẫn phải giải phóng một chỗ trong giới hạn quái.
     [Test]
     public void Returning_a_hazard_without_a_kill_releases_spawn_capacity()
     {
@@ -92,6 +95,7 @@ public class EnemyArtTests
         }
     }
 
+    // Khi quái mẹ chết, kiểm tra hai con nhỏ được tạo từ các pool đã đăng ký.
     [Test]
     public void Splitter_still_produces_two_smaller_enemies_from_the_same_pool_registry()
     {
@@ -121,6 +125,7 @@ public class EnemyArtTests
         }
     }
 
+    // Dùng lại cùng con Tất lẻ để kiểm tra màu báo đòn cũ không còn ở lần xuất hiện mới.
     [Test]
     public void Painted_sock_keeps_its_dash_warning_and_resets_to_normal_color_when_reused()
     {

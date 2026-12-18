@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra ánh xạ cấp sang các bảng của chổi. Cấp 1 đọc phần tử đầu, cấp quá giới hạn vẫn đọc phần tử cuối.
 public class OrbitStatsTests
 {
     static readonly int[] Count = { 1, 2, 3, 3, 4 };
@@ -36,6 +37,7 @@ public class OrbitStatsTests
         Assert.AreEqual(14f, t.Dps, 1e-4f);
     }
 
+    // Nâng cấp có thể giữ nguyên số chổi ở vài cấp nhưng không được làm giảm số chổi.
     [Test]
     public void Broom_count_is_non_decreasing()
     {

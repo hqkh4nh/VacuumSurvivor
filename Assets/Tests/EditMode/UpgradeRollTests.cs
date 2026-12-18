@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra số thẻ và tính hợp lệ của tập kết quả thay vì yêu cầu một thứ tự ngẫu nhiên cố định.
 public class UpgradeRollTests
 {
     static UpgradeData Make(int maxLevel = 5)
@@ -28,6 +29,7 @@ public class UpgradeRollTests
         CollectionAssert.AllItemsAreUnique(r);
     }
 
+    // Giả lập thẻ đã đạt cấp tối đa để chắc chắn nó bị loại trước khi chọn.
     [Test]
     public void Skips_maxed_upgrades()
     {
@@ -39,6 +41,7 @@ public class UpgradeRollTests
         Assert.AreSame(c, r[0]);
     }
 
+    // Khi thiếu thẻ hợp lệ phải trả ít lựa chọn hơn, tránh lặp thẻ cũ hoặc bốc vô hạn.
     [Test]
     public void Returns_all_when_fewer_than_requested()
     {

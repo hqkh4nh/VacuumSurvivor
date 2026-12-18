@@ -3,26 +3,26 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Pure waveform synthesis — the audio counterpart to SpriteFactory, so the game ships no
-    /// imported sound files. Produces raw PCM samples; SoundFactory wraps them into AudioClips.
+    /// Tính các mẫu biên độ theo thời gian. SoundFactory chịu trách nhiệm đưa mảng kết quả vào AudioClip.
     public static class ToneSynth
     {
         public enum Wave { Sine, Square, Noise }
 
-        /// One note: the chosen waveform at `freq`, shaped by a linear attack-then-decay envelope so
-        /// it fades in and out instead of clicking. Samples stay in [-1, 1].
+        /// freq là số chu kỳ sóng mỗi giây, rate là số mẫu mỗi giây. Attack tăng âm đầu nốt, decay giảm âm cuối nốt.
         public static float[] Tone(float freq, float seconds, int rate, Wave wave, float attack, float decay)
         {
             int n = Mathf.RoundToInt(seconds * rate);
             if (n <= 0) return new float[0];
 
             var buf = new float[n];
+            // Cùng tần số và số mẫu cho cùng hạt giống ngẫu nhiên để có thể tái tạo tiếng nhiễu.
             var noise = new System.Random(unchecked(Mathf.RoundToInt(freq) * 7919 + n));
             int attackSamples = Mathf.Clamp(Mathf.RoundToInt(attack * rate), 0, n);
             int decaySamples = Mathf.Clamp(Mathf.RoundToInt(decay * rate), 0, n);
 
             for (int i = 0; i < n; i++)
             {
+                // Mẫu thứ i nằm ở giây i/rate. Sóng vuông lấy dấu của sin để chuyển giữa hai mức biên độ.
                 float t = (float)i / rate;
                 float raw;
                 switch (wave)
@@ -33,6 +33,7 @@ namespace VacuumSurvivor
                 }
 
                 float env = 1f;
+                // Tăng và giảm biên độ từ từ ở hai đầu để bớt tiếng tách khi phát. Giữ mẫu cuối trong khoảng từ -1 đến 1.
                 if (attackSamples > 0 && i < attackSamples) env = (float)i / attackSamples;
                 int fromEnd = n - 1 - i;
                 if (decaySamples > 0 && fromEnd < decaySamples) env = Mathf.Min(env, (float)fromEnd / decaySamples);
@@ -42,7 +43,7 @@ namespace VacuumSurvivor
             return buf;
         }
 
-        /// A short melodic run: one note per frequency, concatenated. Used to build the music loop.
+        /// Nối lần lượt một nốt cho mỗi tần số. Tổng thời lượng phụ thuộc số nốt và noteSeconds.
         public static float[] Arp(float[] freqs, float noteSeconds, int rate, Wave wave)
         {
             if (freqs == null || freqs.Length == 0) return new float[0];

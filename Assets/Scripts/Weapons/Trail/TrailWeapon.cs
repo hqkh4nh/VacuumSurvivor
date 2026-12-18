@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Vệt lau sàn: periodically drops a wet patch at the robot's feet that damages trash crossing
-    /// it. Per-level stats live here (like Orbit/Projectile); the WeaponData only names it.
+    /// Theo chu kỳ, thả một TrailPatch tại vị trí robot. Từng vệt tự xử lý thời gian tồn tại và sát thương.
     public class TrailWeapon : WeaponBase
     {
         [SerializeField] GameObjectPool pool;
@@ -24,6 +23,7 @@ namespace VacuumSurvivor
             cooldownLeft -= Time.deltaTime;
             if (cooldownLeft > 0f) return;
 
+            // Interval quyết định lúc thả vệt tiếp theo. Lifetime quyết định vệt vừa thả ở trên sàn bao lâu.
             TrailTuning t = TrailStats.For(dps, interval, lifetime, width, Level);
             var go = pool.Get(transform.position);
             var patch = go.GetComponent<TrailPatch>();

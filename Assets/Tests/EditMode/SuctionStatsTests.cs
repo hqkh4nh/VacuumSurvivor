@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra chỉ số theo cấp trước khi áp dụng hệ số tăng sức mạnh từ đế sạc.
 public class SuctionStatsTests
 {
     static readonly float[] Dps = { 4f, 5.5f, 7f, 8.5f, 10f };
@@ -22,6 +23,7 @@ public class SuctionStatsTests
         Assert.AreEqual(2.8f, t.Radius, 1e-4f);
     }
 
+    // Khi Overdrive bằng 2, cả sát thương mỗi giây và bán kính đều phải gấp đôi.
     [Test]
     public void Overdrive_doubles_both()
     {

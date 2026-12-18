@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Assigns a code-generated sprite to this renderer at startup, so no art asset has to be
-    /// imported or serialized into the scene. The kind picks which silhouette to build.
+    /// Đối tượng gắn component này sẽ tạo hình từ SpriteKind khi khởi tạo. Với prefab dùng PNG, kiểm tra để tránh ghi đè ảnh đã gán.
     [RequireComponent(typeof(SpriteRenderer))]
     public class ProceduralSprite : MonoBehaviour
     {

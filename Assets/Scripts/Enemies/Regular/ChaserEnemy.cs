@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Crawls straight at the player. Used for both Bụi bông and the faster Vụn bánh mì swarm,
-    /// which differ only in their EnemyData.
+    /// Quái đuổi thẳng về phía robot. Các loại cùng cách di chuyển có thể khác tốc độ và máu nhờ EnemyData.
     public class ChaserEnemy : EnemyBase
     {
         protected override void Move()

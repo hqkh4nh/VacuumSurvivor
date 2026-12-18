@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace VacuumSurvivor
 {
-    /// Moves the authored card face while keeping its clickable rectangle stationary.
+    /// Chỉ di chuyển phần hình của thẻ để vùng bắt chuột đứng yên và không bị nhấp nháy ở mép.
     [DisallowMultipleComponent]
     public sealed class UpgradeCardFeedback : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
         IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
@@ -25,6 +25,7 @@ namespace VacuumSurvivor
             ready = true;
         }
 
+        // Rê chuột và chọn bằng bàn phím đều bật viền. Nhấn xuống thu nhỏ mặt thẻ theo thời gian thực.
         void Update()
         {
             if (highlightBorder != null) highlightBorder.SetActive(hovered || selected);
@@ -41,6 +42,7 @@ namespace VacuumSurvivor
         public void OnSelect(BaseEventData eventData) => selected = true;
         public void OnDeselect(BaseEventData eventData) { selected = false; pressed = false; }
 
+        // Xóa trạng thái tương tác cũ vì cùng thẻ sẽ dùng lại cho lần lên cấp tiếp theo.
         void OnDisable()
         {
             hovered = selected = pressed = false;

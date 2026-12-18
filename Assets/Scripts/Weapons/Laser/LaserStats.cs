@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
+    // Một lượt LIDAR có sát thương theo giây, thời gian chờ, số tia và tầm quét.
     public struct LaserTuning
     {
         public float Damage;
@@ -10,7 +11,7 @@ namespace VacuumSurvivor
         public float Range;
     }
 
-    /// Pure resolver for the LIDAR weapon's per-level stats. Index 0 is level 1; out-of-range clamps.
+    /// Tầm được truyền trực tiếp. Ba mảng còn lại tính chỉ số từ cấp 1 và dùng phần tử cuối khi vượt cấp.
     public static class LaserStats
     {
         public static LaserTuning For(float[] damage, float[] cycle, int[] beams, float range, int level)

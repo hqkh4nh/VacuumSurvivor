@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Còi báo động: on a cycle, shoves all nearby trash outward and deals light damage. An escape
-    /// tool, not a damage dealer. The "stun" from the GDD is rendered as a strong knockback rather
-    /// than a separate stun system. An optional ring pulses outward for feedback.
+    /// Còi báo động đẩy quái ra khỏi robot và gây sát thương tức thời mỗi lần hết thời gian hồi.
     public class PushWeapon : WeaponBase
     {
         [SerializeField] Transform ring;
@@ -56,6 +54,7 @@ namespace VacuumSurvivor
             if (cooldownLeft > 0f) return;
             cooldownLeft = t.Cycle;
 
+            // Xét toàn bộ bán kính ngay lúc phát còi. Mỗi quái nhận một xung lực theo hướng từ robot ra ngoài.
             var hits = Physics2D.OverlapCircleAll(transform.position, t.Radius, enemyMask);
             foreach (var h in hits)
             {
@@ -69,6 +68,7 @@ namespace VacuumSurvivor
             pulseRadius = t.Radius;
         }
 
+        // Vòng lan dần chỉ là hình ảnh. k tăng từ 0 đến 1 để mở rộng đường kính và làm mờ dần.
         void AnimatePulse(float maxRadius)
         {
             if (ring == null) return;

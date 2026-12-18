@@ -4,10 +4,12 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra từ phép tính tọa độ đến prefab và hành vi vật lý. Mỗi TestCase cung cấp một bộ đầu vào và kết quả mong đợi.
 public class RoomBoundsTests
 {
     static readonly Rect Room = new Rect(-16f, -12f, 32f, 24f);
 
+    // Dùng reflection để tìm hàm hình học theo tên trong assembly của game, sau đó gọi hàm static với các đối số thử.
     static Vector2 Call(string method, params object[] arguments)
     {
         var type = typeof(Campaign).Assembly.GetType("VacuumSurvivor.RoomGeometry");
@@ -15,6 +17,7 @@ public class RoomBoundsTests
         return (Vector2)type.GetMethod(method).Invoke(null, arguments);
     }
 
+    // Phòng có nửa chiều rộng 16 và nửa chiều cao 12. Trừ bán kính 0,45 còn giới hạn tâm là ±15,55 và ±11,55.
     [TestCase(-100f, -100f, -15.55f, -11.55f)]
     [TestCase(100f, 100f, 15.55f, 11.55f)]
     [TestCase(3f, 4f, 3f, 4f)]
@@ -24,6 +27,7 @@ public class RoomBoundsTests
         Assert.That(Vector2.Distance(actual, new Vector2(expectedX, expectedY)), Is.LessThan(0.001f));
     }
 
+    // Camera 16:9 có nửa chiều rộng 6 × 16/9. Tâm xa nhất theo X là 16,5 trừ giá trị này, xấp xỉ 5,8333.
     [Test]
     public void Camera_clamps_by_its_full_viewport_and_centers_an_oversized_view()
     {
@@ -33,6 +37,7 @@ public class RoomBoundsTests
         Assert.That(Call("Clamp", outer, new Vector2(100f, 100f), Vector2.one * 40f), Is.EqualTo(Vector2.zero));
     }
 
+    // Khi robot đứng ở góc, điểm sinh vẫn phải nằm trong phòng và ngoài vùng đang thấy nếu còn chỗ khuất.
     [Test]
     public void Spawn_positions_stay_inside_and_offscreen_even_when_player_is_in_a_corner()
     {
@@ -48,6 +53,7 @@ public class RoomBoundsTests
         }
     }
 
+    // Khi toàn bộ phòng đều hiện trên màn hình, yêu cầu khuất là bất khả thi nên kiểm tra khoảng cách an toàn.
     [Test]
     public void Spawn_falls_back_to_a_distant_safe_point_when_the_entire_room_is_visible()
     {
@@ -57,6 +63,7 @@ public class RoomBoundsTests
         Assert.That(Vector2.Distance(spawn, new Vector2(15f, 11f)), Is.GreaterThan(8f));
     }
 
+    // Đọc prefab để phát hiện cả lỗi cấu hình tường mà phép tính Clamp độc lập sẽ không phát hiện được.
     [Test]
     public void Room_prefab_has_a_small_floor_and_four_solid_walls()
     {
@@ -91,6 +98,7 @@ public class RoomBoundsTests
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
+    // Với boss, bán kính thực là 0,6 × 2,5 = 1,5. Tâm chỉ được tới X = 14,5 và Y = 10,5 ở góc trên phải.
     [TestCase(1f, 0.45f, 15.55f, 11.55f)]
     [TestCase(2.5f, 0.6f, 14.5f, 10.5f)]
     public void Body_clamping_handles_high_speed_and_teleports_including_scaled_bosses(float scale, float radius, float maxX, float maxY)
@@ -117,6 +125,7 @@ public class RoomBoundsTests
         finally { Object.DestroyImmediate(bodyObject); Object.DestroyImmediate(roomObject); }
     }
 
+    // Thử cửa sổ rất rộng vì chiều ngang có thể vượt phòng dù chiều cao khung nhìn vẫn vừa.
     [Test]
     public void Camera_keeps_the_floor_visible_at_the_edge_and_in_a_very_wide_window()
     {
@@ -155,6 +164,7 @@ public class RoomBoundsTests
         }
     }
 
+    // Mô phỏng cú tát khi robot sát mép. Robot phải mất pin nhưng không bị đẩy qua tường.
     [Test]
     public void Cat_slap_cannot_teleport_the_robot_through_a_wall()
     {
@@ -177,6 +187,7 @@ public class RoomBoundsTests
             cat.transform.position = new Vector3(14f, 0f, 0f);
             typeof(EnemyBase).GetField("player", flags).SetValue(boss, robot.transform);
             typeof(BossCat).GetMethod("Slap", flags).Invoke(boss, null);
+            // Robot chỉ có thể bị đẩy từ 15,4 đến 15,55. Pin ban đầu 100 trừ 15 còn 85.
             Assert.That(Vector2.Distance(body.position, new Vector2(15.55f, 0f)), Is.LessThan(0.001f));
             Assert.That(stats.Battery, Is.EqualTo(85f));
         }

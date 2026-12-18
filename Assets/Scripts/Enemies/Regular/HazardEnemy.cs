@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Static trash that sits still and hurts on contact: Cục LEGO (indestructible, self-removes
-    /// after its lifetime) and Vũng nước (low health, "dries" when the suction weapon damages it).
-    /// One class, split by EnemyData flags. Drops no dust.
+    /// Chướng ngại đứng yên. LEGO có thể tự hết hạn, vũng nước có máu và có thể bị đánh tan.
     public class HazardEnemy : EnemyBase
     {
         float dieAt;
@@ -14,6 +12,7 @@ namespace VacuumSurvivor
         protected override void OnEnable()
         {
             base.OnEnable();
+            // Mốc 0 nghĩa là không tự hết hạn. Hết giờ thì trả về pool trực tiếp để không tính là hạ quái.
             dieAt = data.lifetime > 0f ? Time.time + data.lifetime : 0f;
         }
 
@@ -25,9 +24,9 @@ namespace VacuumSurvivor
 
         public override void TakeDamage(float amount)
         {
-            if (data.indestructible) return;   // Cục LEGO cannot be vacuumed up
+            if (data.indestructible) return;   // LEGO miễn sát thương.
             health.Damage(amount);
-            if (health.IsDead) Die();          // Vũng nước dried out
+            if (health.IsDead) Die();          // Vũng nước cạn máu thì xử lý như quái bị hạ.
         }
     }
 }

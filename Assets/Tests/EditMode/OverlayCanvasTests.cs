@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using VacuumSurvivor;
 
+// Kiểm tra các đối tượng có sẵn trên Canvas và phản ứng của chúng khi trạng thái trận thay đổi.
 public class OverlayCanvasTests
 {
     const string Prefab = "Assets/Prefabs/UI/HUD.prefab";
@@ -44,6 +45,7 @@ public class OverlayCanvasTests
         Assert.That(trail.transform.GetSiblingIndex(), Is.LessThan(main.transform.GetSiblingIndex()));
     }
 
+    // So sánh số đối tượng để phát hiện HUD tự tạo thêm giao diện khi khởi tạo.
     [Test]
     public void HUD_initialization_uses_existing_UI_objects()
     {
@@ -87,6 +89,7 @@ public class OverlayCanvasTests
         Assert.That(slider.onValueChanged.GetPersistentMethodName(0), Is.EqualTo("SetVolume"));
     }
 
+    // Thử hành động thực của nút và thanh âm lượng sau khi đã kiểm tra liên kết trên prefab.
     [Test]
     public void Authored_pause_and_volume_controls_preserve_their_behavior()
     {
@@ -134,6 +137,7 @@ public class OverlayCanvasTests
         }
     }
 
+    // Đặt đế ngoài rồi trong khung nhìn để kiểm tra cả hướng mũi tên lẫn điều kiện ẩn.
     [Test]
     public void Authored_dock_marker_points_to_offscreen_dock_and_hides_onscreen()
     {
@@ -169,6 +173,7 @@ public class OverlayCanvasTests
         }
     }
 
+    // Ngay sau khi trúng đòn, lớp máu phụ phải còn dài hơn thanh máu chính mà không tạo thêm bản sao.
     [Test]
     public void Authored_boss_damage_trail_shows_recent_damage_without_cloning_UI()
     {

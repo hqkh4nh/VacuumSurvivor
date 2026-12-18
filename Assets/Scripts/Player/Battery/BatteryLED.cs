@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Tints the small LED dot on the robot to match the battery level, blinking when it is low.
+    /// Đèn gắn trên thân robot, lấy tỉ lệ pin từ PlayerStats và màu từ BatteryColor.
     public class BatteryLED : MonoBehaviour
     {
         [SerializeField] PlayerStats stats;
@@ -25,6 +25,7 @@ namespace VacuumSurvivor
             if (stats == null || led == null) return;
             float p = stats.Percent;
             Color c = BatteryColor.For(p);
+            // Khi pin yếu, PingPong làm độ đục dao động từ 30% tới 100% theo thời gian thực.
             if (p < blinkBelow)
                 c.a = Mathf.Lerp(0.3f, 1f, Mathf.PingPong(Time.unscaledTime * blinkSpeed, 1f));
             led.color = c;

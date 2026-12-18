@@ -1,9 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure decision/timer kernel for the final boss (Máy hút bụi cũ): the fixed attack cycle
-    /// Hút → Thổi → Lao, each separated by a rest, with a telegraph before the dash. No Unity
-    /// types, so it is unit-testable in EditMode. The MonoBehaviour applies the decision to the
-    /// world (pulling the player, spawning the blow ring, driving the dash).
+    /// Chu kỳ boss máy hút bụi gồm hút, nghỉ, thổi, nghỉ, báo hướng, lao rồi nghỉ. BossVacuum thực hiện từng hành động.
     public class BossVacuumBrain
     {
         public enum Phase { Suck, RestAfterSuck, Blow, RestAfterBlow, DashTelegraph, Dash, RestAfterDash }
@@ -30,6 +27,7 @@ namespace VacuumSurvivor
 
         public Phase Current => phase;
 
+        // Với cấu hình mặc định, một vòng gồm 3 giây hút, ba lần nghỉ 1,5 giây, báo lao 1 giây, lao 0,6 giây và một nhịp thổi.
         public BossVacuumBrain(float suckDuration = 3f, float restDuration = DefaultRestDuration,
             float telegraphDuration = DefaultTelegraphDuration, float dashDuration = 0.6f)
         {
@@ -42,6 +40,7 @@ namespace VacuumSurvivor
         public Decision Tick(float dt)
         {
             timer += dt;
+            // Ghi lại pha của nhịp hiện tại trước khi Advance chuẩn bị pha kế tiếp.
             var d = new Decision { Phase = phase };
             switch (phase)
             {
@@ -53,7 +52,7 @@ namespace VacuumSurvivor
                     if (timer >= restDuration) Advance(Phase.Blow);
                     break;
                 case Phase.Blow:
-                    // Single-tick attack: emit the ring once, then straight into the rest.
+                    // Thổi chỉ diễn ra đúng một nhịp, tránh sinh cả vòng quái ở mỗi khung hình.
                     d.BlowBurst = true;
                     Advance(Phase.RestAfterBlow);
                     break;
@@ -75,6 +74,7 @@ namespace VacuumSurvivor
             return d;
         }
 
+        // Bộ đếm đo thời gian từ lúc vào từng pha nên cần đặt lại mỗi lần chuyển.
         void Advance(Phase next)
         {
             phase = next;

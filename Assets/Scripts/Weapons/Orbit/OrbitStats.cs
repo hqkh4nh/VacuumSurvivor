@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
+    // Thông số chổi gồm số chổi, sát thương mỗi giây, khoảng cách đến tâm và tốc độ quay.
     public struct OrbitTuning
     {
         public int Count;
@@ -10,7 +11,7 @@ namespace VacuumSurvivor
         public float RotSpeed;
     }
 
-    /// Pure resolver for the orbit weapon's per-level stats. Index 0 is level 1; out-of-range clamps.
+    /// Tra từng mảng theo cấp trừ 1. Cấp vượt bảng dùng giá trị cuối của chính mảng đó.
     public static class OrbitStats
     {
         public static OrbitTuning For(int[] count, float[] dps, float[] radius, float[] rotSpeed, int level)

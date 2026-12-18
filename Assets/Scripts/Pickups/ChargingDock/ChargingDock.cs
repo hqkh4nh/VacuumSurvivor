@@ -2,13 +2,14 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// The "overdrive pad". Standing on it recharges the battery but slows the robot right down —
-    /// and doubles the suction's reach and damage, turning a heal into a risky power moment.
+    /// Đế sạc tạm thời. Robot ở trên đế được nạp pin, chạy chậm lại và tăng sức mạnh vũ khí hút.
     public class ChargingDock : MonoBehaviour
     {
+        // Mặc định mỗi giây sạc 15 pin. Hệ số 0,3 giữ 30% tốc độ di chuyển và hệ số 2 nhân đôi tầm cùng DPS của lực hút.
         [SerializeField] float chargePerSecond = 15f;
         [SerializeField] float slowMultiplier = 0.3f;
         [SerializeField] float overdrive = 2f;
+        // Đế tồn tại 20 giây tính từ lúc xuất hiện. Ba giây cuối mờ dần để báo sắp hết hạn.
         [SerializeField] float lifetime = 20f;
         [SerializeField] float fadeTime = 3f;
 
@@ -25,6 +26,7 @@ namespace VacuumSurvivor
             if (sr != null) baseColor = sr.color;
         }
 
+        // Đế có thể vừa mờ đi ở lần dùng trước. Khôi phục màu và xóa người sử dụng cũ khi lấy ra từ pool.
         void OnEnable()
         {
             age = 0f;
@@ -38,13 +40,14 @@ namespace VacuumSurvivor
 
             if (sr != null && age > lifetime - fadeTime)
             {
-                float t = Mathf.InverseLerp(lifetime, lifetime - fadeTime, age); // 1 -> 0 near the end
+                float t = Mathf.InverseLerp(lifetime, lifetime - fadeTime, age); // t giảm từ 1 về 0 trong khoảng fadeTime cuối đời.
                 var c = baseColor; c.a = baseColor.a * t; sr.color = c;
             }
 
             if (age >= lifetime) ReleaseAndDespawn();
         }
 
+        // Trigger gọi theo bước vật lý khi robot còn đứng trên đế. Chỉ phát âm báo một lần lúc mới vào.
         void OnTriggerStay2D(Collider2D other)
         {
             var stats = other.GetComponent<PlayerStats>();
@@ -59,8 +62,7 @@ namespace VacuumSurvivor
         void OnTriggerExit2D(Collider2D other)
         {
             if (other.gameObject != occupant) return;
-            // Overlapping docks would otherwise flicker the buff off for a frame: keep it while the
-            // robot is still standing on another dock.
+            // Nếu hai đế chồng nhau, rời một đế vẫn có thể đang sạc trên đế còn lại.
             if (!StillOnAnotherDock(other.transform.position)) SetBuffs(occupant, 1f, 1f);
             occupant = null;
         }
@@ -76,6 +78,7 @@ namespace VacuumSurvivor
             return false;
         }
 
+        // Khi đế hết hạn ngay dưới chân robot, chủ động trả các hệ số về 1 vì có thể không nhận được sự kiện rời đế.
         void ReleaseAndDespawn()
         {
             if (occupant != null) { SetBuffs(occupant, 1f, 1f); occupant = null; }

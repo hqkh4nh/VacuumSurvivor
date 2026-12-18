@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Maps a battery fraction (0..1) to its indicator colour. Shared by the robot's LED and the
-    /// HUD bar so both always agree. Thresholds follow the GDD: >60% green, 30-60% yellow, <30% red.
+    /// Quy ước màu theo tỉ lệ 0 đến 1. Đúng 30% và 60% đều màu vàng, dưới 30% đỏ và trên 60% xanh.
     public static class BatteryColor
     {
         public static readonly Color Green = new Color(0.290f, 0.871f, 0.502f);  // #4ADE80

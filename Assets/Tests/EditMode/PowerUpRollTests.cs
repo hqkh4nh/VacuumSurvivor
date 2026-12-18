@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Truyền số rút cụ thể thay vì chờ ngẫu nhiên. Bằng đúng dropChance thì không rơi, các phần ba xác định loại đồ.
 public class PowerUpRollTests
 {
     [Test]

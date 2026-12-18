@@ -1,8 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure decision/timer kernel for the cat boss: when to shed a hairball, when to telegraph and
-    /// land a slap, and when enrage kicks in. No Unity types, so it is unit-testable in EditMode.
-    /// The MonoBehaviour owns all movement; this only answers "what should happen this frame".
+    /// Quyết định lúc rụng tóc, báo đòn và tát. BossCat nhận kết quả từng nhịp để điều khiển hình ảnh và vật lý.
     public class BossCatBrain
     {
         public enum Phase { Roaming, SlapWindup }
@@ -43,6 +41,7 @@ namespace VacuumSurvivor
             this.enragedSpeedMult = enragedSpeedMult;
         }
 
+        // hpFraction là tỉ lệ từ 0 đến 1. Dưới ngưỡng mặc định 0,3 mèo chạy nhanh hơn và đổi chu kỳ rụng tóc.
         public Decision Tick(float dt, float distToPlayer, float hpFraction)
         {
             var d = new Decision
@@ -56,14 +55,14 @@ namespace VacuumSurvivor
             if (shedTimer >= interval)
             {
                 d.Shed = true;
+                // Trừ một chu kỳ để giữ lại phần lẻ đã trôi qua thay vì làm chậm lần rụng kế tiếp.
                 shedTimer -= interval;
             }
 
             if (Current == Phase.Roaming)
             {
                 slapTimer += dt;
-                // Timer is not reset when out of range, so a slap fires as soon as the player
-                // steps close once the cooldown has already passed.
+                // Khi robot ở xa, thời gian chờ vẫn tích lũy. Đã hồi xong thì vừa vào tầm sẽ bắt đầu báo đòn.
                 if (slapTimer >= slapCooldown && distToPlayer <= slapRange)
                 {
                     Current = Phase.SlapWindup;
@@ -78,6 +77,7 @@ namespace VacuumSurvivor
                 windupTimer += dt;
                 if (windupTimer >= windup)
                 {
+                    // Kiểm tra khoảng cách lần nữa khi vung chân để robot kịp thoát khỏi tầm trong lúc báo đòn.
                     d.SlapHit = distToPlayer <= slapRange;
                     Current = Phase.Roaming;
                 }

@@ -1,6 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure check for whether the slice's survival time has been reached.
+    /// So sánh bằng &gt;= để vẫn gọi boss nếu một khung hình đi từ 179,99 lên 180,01 giây.
     public static class SliceClock
     {
         public static bool IsCleared(float elapsed, float duration) => elapsed >= duration;

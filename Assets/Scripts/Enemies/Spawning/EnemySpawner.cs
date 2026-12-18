@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Spawns pooled trash in a ring around the player, following the level's WaveData curve and
-    /// respecting the live-count cap. Also serves split children from the same pools.
+    /// Dựa vào đồng hồ của phòng để chọn đợt quái. Mỗi EnemyData có một pool cho quái thường và quái do boss gọi.
     public class EnemySpawner : MonoBehaviour
     {
         [SerializeField] WaveData waves;
@@ -27,7 +26,7 @@ namespace VacuumSurvivor
             bossPrefab = boss;
         }
 
-        /// Swap in the next level's wave curve and boss without rebuilding the shared pools.
+        /// Khi chuyển phòng, thay lịch sinh và prefab boss, đặt lại bộ đếm nhưng giữ các pool đã tạo.
         public void Reconfigure(WaveData waveData, GameObject boss)
         {
             waves = waveData;
@@ -36,7 +35,7 @@ namespace VacuumSurvivor
             timer = 0f;
         }
 
-        /// Return every live trash to its pool so the next level starts on a clean room.
+        /// Thu hồi trực tiếp để dọn phòng cũ mà không phát EnemyDied, tránh cộng điểm hoặc rơi đồ.
         public void ClearLive()
         {
             foreach (var e in FindObjectsByType<EnemyBase>())
@@ -47,6 +46,7 @@ namespace VacuumSurvivor
             activeCount = 0;
         }
 
+        // Dùng EnemyData làm khóa. Nếu nhiều đợt có cùng loại quái thì chỉ cần tạo và chuẩn bị sẵn một pool.
         void Awake()
         {
             foreach (var prefab in enemyPrefabs)
@@ -76,6 +76,7 @@ namespace VacuumSurvivor
             if (EnemyBase.SpawnRequest == SpawnAt) EnemyBase.SpawnRequest = null;
         }
 
+        // Dừng sinh quái theo đợt và tạo boss một lần. Quái đang sống vẫn còn tới khi bị hạ hoặc đổi phòng.
         void OnBossPhase()
         {
             bossPhase = true;
@@ -86,6 +87,7 @@ namespace VacuumSurvivor
             Instantiate(bossPrefab, position, Quaternion.identity);
         }
 
+        // Chỉ giảm bộ đếm cho đối tượng thuộc đúng pool của spawner này.
         void OnEnemyReturned(EnemyBase enemy)
         {
             if (!pools.TryGetValue(enemy.Data, out var pool) || enemy.Pool != pool) return;
@@ -100,6 +102,7 @@ namespace VacuumSurvivor
             if (player == null) player = GameManager.Instance.Player;
             if (player == null || waves == null) return;
 
+            // Chọn đợt theo số giây trong phòng. Muốn sinh thêm phải đủ thời gian chờ và chưa chạm giới hạn maxAlive.
             var wave = WaveSchedule.Current(GameManager.Instance.Elapsed, waves.entries);
             if (wave == null || wave.types == null || wave.types.Length == 0) return;
 
@@ -111,11 +114,13 @@ namespace VacuumSurvivor
             if (type == null) return;
             if (!pools.TryGetValue(type, out var pool)) return;
             float radius = RoomBounds.RadiusOf(pool.Prefab);
+            // Random.Range với số nguyên loại cận trên, nên cộng 1 để có thể sinh đủ swarmMax con.
             int burst = type.swarmMax > 0 ? Random.Range(type.swarmMin, type.swarmMax + 1) : 1;
             for (int i = 0; i < burst && activeCount < wave.maxAlive; i++)
                 SpawnAt(type, RingPosition(radius));
         }
 
+        // Tính hình chữ nhật camera đang thấy để RoomGeometry ưu tiên vị trí khuất nhưng vẫn nằm trong biên phòng.
         Vector2 RingPosition(float radius)
         {
             var room = RoomBounds.Instance;
@@ -135,6 +140,7 @@ namespace VacuumSurvivor
             return (Vector2)player.position + dir * spawnRadius;
         }
 
+        // Điểm tạo chung cho quái thường và quái con. Tránh đồ đạc trước khi bật đối tượng và tăng bộ đếm.
         public GameObject SpawnAt(EnemyData data, Vector2 pos)
         {
             if (!pools.TryGetValue(data, out var pool)) return null;

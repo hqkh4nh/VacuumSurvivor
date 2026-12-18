@@ -1,11 +1,11 @@
 namespace VacuumSurvivor
 {
-    /// Tracks which level the run is on and decides, when a boss dies, whether to advance to the
-    /// next level or end the whole game in a win. Pure, so it is unit-testable in EditMode.
+    /// Lớp C# độc lập lưu tiến độ qua các phòng. Có thể kiểm tra bằng CampaignTests mà không cần tải scene.
     public class Campaign
     {
         readonly int levelCount;
 
+        // Chỉ số bắt đầu từ 0 nên phòng cuối của chiến dịch 3 phòng có Index bằng 2.
         public int Index { get; private set; }
 
         public Campaign(int levelCount)
@@ -15,8 +15,7 @@ namespace VacuumSurvivor
 
         public bool IsFinalLevel => Index >= levelCount - 1;
 
-        /// Called when the current level's boss dies. Advances to the next level and returns true
-        /// when there is one; on the final level it stays put and returns false (the run is won).
+        /// true nghĩa là đã sang phòng kế tiếp. false nghĩa là vừa hạ boss cuối, GameManager sẽ gọi Win.
         public bool BossDefeated()
         {
             if (IsFinalLevel) return false;

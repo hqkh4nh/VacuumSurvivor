@@ -4,11 +4,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Mở prefab boss thật để kiểm tra ảnh PNG, collider và chỉ số chiến đấu cùng lúc.
 public class BossArtTests
 {
     const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
     const string Art = "Assets/Art/Soft2D/Bosses/";
 
+    // Ba cấu hình lần lượt có 400, 600 và 800 máu. Đổi hình không được làm đổi độ khó.
     [TestCase("ConMeo", 400f, 2f, 10f, 40)]
     [TestCase("ConMeo2", 600f, 2.5f, 10f, 50)]
     [TestCase("MayHutBui", 800f, 1.5f, 12f, 60)]
@@ -36,6 +38,7 @@ public class BossArtTests
         Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Bilinear));
     }
 
+    // Kiểm tra boss còn đổi màu báo đòn, phản hồi sát thương và thông báo máu cho HUD sau khi gắn ảnh mới.
     [TestCase("ConMeo")]
     [TestCase("ConMeo2")]
     [TestCase("MayHutBui")]
@@ -87,6 +90,7 @@ public class BossArtTests
         }
     }
 
+    // Thử hai lớp bảo vệ khi mèo tát. Lướt có thể né đòn, còn tường giới hạn quãng đường bị đẩy.
     [Test]
     public void Cat_slap_respects_dash_invulnerability_and_stops_at_a_wall()
     {
@@ -133,6 +137,7 @@ public class BossArtTests
         }
     }
 
+    // Gọi hàm dựng prefab trong thư mục thử để phát hiện trường hợp tạo lại tài nguyên làm mất ảnh.
     [TestCase("ConMeo", "CreateBossPrefab")]
     [TestCase("ConMeo2", "CreateBossPrefab")]
     [TestCase("MayHutBui", "CreateVacuumBossPrefab")]
@@ -158,6 +163,7 @@ public class BossArtTests
         finally { AssetDatabase.DeleteAsset("Assets/" + folder); }
     }
 
+    // Đọc scene trong chế độ xem trước để đối chiếu thứ tự boss với ba phòng.
     [Test]
     public void Campaign_scene_still_uses_the_same_three_boss_prefabs_in_order()
     {

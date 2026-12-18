@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra các trường mà controller cần đã được kéo vào Inspector trên từng prefab giao diện.
 public class CanvasUITests
 {
     [TestCase("MainMenuScreen")]
@@ -45,6 +46,7 @@ public class CanvasUITests
         Assert.That(parked.GetComponentInChildren<EnemyBase>(), Is.Null);
     }
 
+    // Số nút và hành động On Click đã lưu phải đúng thì menu, bảng nâng cấp và màn kết quả mới dùng được.
     [TestCase("MainMenuScreen", 6)]
     [TestCase("LevelUpPanel", 3)]
     [TestCase("EndScreen", 2)]
@@ -67,6 +69,7 @@ public class CanvasUITests
         Assert.That(count, Is.EqualTo(expectedCount));
     }
 
+    // Cho ít lựa chọn hơn số ô để thử ẩn thẻ thừa và đảm bảo chọn một lần chỉ gọi hàm xử lý một lần.
     [Test]
     public void Upgrade_choice_uses_existing_cards_hides_unavailable_cards_and_calls_back_once()
     {

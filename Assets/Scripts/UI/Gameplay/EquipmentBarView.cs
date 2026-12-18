@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Displays the player's 6 weapon slots as compact square icon tiles with level badges.
+    /// Hiển thị sáu ô vũ khí và cấp tương ứng. Mỗi ô liên kết với vũ khí bằng WeaponKind.
     public sealed class EquipmentBarView : MonoBehaviour
     {
         [Serializable]
@@ -23,6 +23,7 @@ namespace VacuumSurvivor
         static readonly Color OwnedFrameTint = Color.white;
         static readonly Color EmptyFrameTint = new Color32(100, 73, 77, 116);
 
+        // Khung luôn có mặt, còn hình và nhãn cấp chỉ hiện khi đã sở hữu. Đạt MaxLevel thì đổi sang nhãn MAX.
         public void Refresh(WeaponManager weapons)
         {
             if (slots == null || weapons == null) return;

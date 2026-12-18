@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor.EditorTools
 {
-    /// Programmatic builder for the scene, prefabs and ScriptableObjects. Driven from the Unity
-    /// CLI (`unity command eval`) so setup is reproducible instead of hand-wired in the Inspector.
+    /// Công cụ Editor tạo scene, prefab và ScriptableObject từ lệnh trong menu VacuumSurvivor.
+    /// Chạy lệnh có thể ghi lại tài nguyên. Khi bấm Play bình thường, Unity dùng dữ liệu đã lưu trong project.
     public static class VSBuild
     {
         const string ScenePath = "Assets/Scenes/Game.unity";
@@ -16,6 +16,7 @@ namespace VacuumSurvivor.EditorTools
 
         static readonly Color NightBg = Palette.NightBg;
 
+        // Tạo scene Game từ đầu. Các lớp vật lý phải có trước khi gán layer cho robot, quái và vật phẩm.
         [MenuItem("VacuumSurvivor/Build Game Scene")]
         public static string BuildGameScene()
         {
@@ -31,16 +32,17 @@ namespace VacuumSurvivor.EditorTools
             var camGO = new GameObject("Main Camera");
             var cam = camGO.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 6f;
+            cam.orthographicSize = 6f;  // Camera trực giao nhìn cao 12 đơn vị vì đây là nửa chiều cao.
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = NightBg;
             camGO.tag = "MainCamera";
             camGO.transform.position = new Vector3(0f, 0f, -10f);
             camGO.AddComponent<CameraFollow>().Target = player.transform;
-            camGO.AddComponent<AudioListener>();   // the generated scene has no listener otherwise
+            camGO.AddComponent<AudioListener>();   // Điểm nghe âm thanh của scene.
 
             new GameObject("Sfx").AddComponent<Sfx>();
 
+            // Ba phòng cùng một scene. Thứ tự cấu hình dưới đây cần khớp với thứ tự layouts của RoomBounds.
             var gm = new GameObject("GameManager");
             gm.AddComponent<GameManager>().Configure(new[]
             {
@@ -67,8 +69,7 @@ namespace VacuumSurvivor.EditorTools
                 },
             });
 
-            // Created before the UI so it subscribes to Won/Lost first and finalises the score the
-            // end screen then reads.
+            // GameManager gọi FinishRun trực tiếp trước khi phát Won hoặc Lost để EndScreen đọc được điểm đã chốt.
             new GameObject("RunTracker").AddComponent<RunTracker>();
 
             var spawnerGO = new GameObject("EnemySpawner");
@@ -116,6 +117,7 @@ namespace VacuumSurvivor.EditorTools
             return "built " + ScenePath;
         }
 
+        // Tạo scene menu độc lập để người chơi có thể xem hướng dẫn và bảng điểm trước khi bắt đầu.
         [MenuItem("VacuumSurvivor/Build Main Menu")]
         public static string BuildMainMenu()
         {
@@ -139,6 +141,7 @@ namespace VacuumSurvivor.EditorTools
             return "built " + MainMenuScenePath;
         }
 
+        // Đặt một bản của prefab phòng vào scene, giữ liên kết để các thay đổi prefab có thể cập nhật theo.
         static void BuildFloor()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Maps/Room.prefab");
@@ -146,6 +149,7 @@ namespace VacuumSurvivor.EditorTools
             PrefabUtility.InstantiatePrefab(prefab);
         }
 
+        // Tạo đối tượng gốc của robot và gắn những component cùng đọc vị trí, trạng thái và chỉ số của nó.
         static GameObject BuildPlayer()
         {
             var player = new GameObject("Player");
@@ -208,7 +212,7 @@ namespace VacuumSurvivor.EditorTools
             var pivot = new GameObject("BroomPivot");
             pivot.transform.SetParent(player.transform, false);
 
-            const int broomCount = 4; // the weapon's level-5 broom count; OrbitWeapon shows only its current level's share
+            const int broomCount = 4; // Chuẩn bị số chổi tối đa. OrbitWeapon bật dần theo cấp.
             var brooms = new Transform[broomCount];
             for (int i = 0; i < broomCount; i++)
             {
@@ -242,7 +246,7 @@ namespace VacuumSurvivor.EditorTools
             trail.Data = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/ScriptableObjects/Weapons/VetLau.asset");
 
             var poolGO = new GameObject("TrailPool");
-            // Floor patches must stay in world space when the player moves.
+            // Đặt pool ngoài robot để vệt đã thả đứng yên trên sàn khi robot di chuyển.
             var pool = poolGO.AddComponent<GameObjectPool>();
             pool.Prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Weapons/TrailPatch.prefab");
             trail.Pool = pool;
@@ -252,7 +256,7 @@ namespace VacuumSurvivor.EditorTools
         {
             var laser = player.AddComponent<LaserWeapon>();
             laser.Data = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/ScriptableObjects/Weapons/TiaLidar.asset");
-            // The beams are line renderers the weapon builds for itself at runtime.
+            // LaserWeapon tự tạo các đường biểu diễn tia lúc khởi động.
         }
 
         static void BuildPushWeapon(GameObject player)
@@ -276,11 +280,12 @@ namespace VacuumSurvivor.EditorTools
         static void MakeStatic(GameObject prefab)
         {
             var rb = prefab.GetComponent<Rigidbody2D>();
-            if (rb != null) rb.bodyType = RigidbodyType2D.Kinematic; // LEGO and puddles don't get shoved
+            if (rb != null) rb.bodyType = RigidbodyType2D.Kinematic; // Tránh để lực đẩy làm xê dịch LEGO và vũng nước.
             EditorUtility.SetDirty(prefab);
             PrefabUtility.SavePrefabAsset(prefab);
         }
 
+        // Gắn phần hiển thị của vũ khí vào đối tượng. Phạm vi trúng đòn vẫn do script vũ khí tính.
         internal static void ConfigureWeaponVisual(GameObject go, string kind)
         {
             var renderer = go.GetComponent<SpriteRenderer>();
@@ -302,7 +307,7 @@ namespace VacuumSurvivor.EditorTools
 
         static GameObject CreateTrailPatchPrefab(string path)
         {
-            var go = new GameObject("TrailPatch");   // Default layer; damages via OverlapCircleAll, no collider needed
+            var go = new GameObject("TrailPatch");   // Dùng truy vấn vùng tròn để đánh nên không cần collider riêng.
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = LoadWeaponSprite("TrailPatch");
             ConfigureWeaponVisual(go, "TrailPatch");
@@ -313,6 +318,7 @@ namespace VacuumSurvivor.EditorTools
             return prefab;
         }
 
+        // Tìm hoặc thêm tên lớp trong TagManager để các truy vấn vật lý có thể lọc bằng tên.
         static void EnsureLayer(string layerName)
         {
             var tagManager = new SerializedObject(
@@ -332,8 +338,7 @@ namespace VacuumSurvivor.EditorTools
             }
         }
 
-        // Keep the menu at build index 0 and the game at index 1, skipping either if it has not been
-        // built yet, so the player boots into the menu.
+        // Thêm các scene tồn tại theo thứ tự MainMenu rồi Game. Scene đầu danh sách sẽ mở trước khi chạy bản build.
         static void EnsureBuildOrder()
         {
             var scenes = new List<EditorBuildSettingsScene>();
@@ -343,6 +348,7 @@ namespace VacuumSurvivor.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
+        // Tạo hoặc cập nhật dữ liệu và prefab dùng chung. Giá trị ở đây áp dụng khi chạy lệnh tạo nội dung.
         [MenuItem("VacuumSurvivor/Build Content")]
         public static string BuildContent()
         {
@@ -472,8 +478,7 @@ namespace VacuumSurvivor.EditorTools
                 w.dps = new[] { 4f, 5.5f, 7f, 8.5f, 10f };
                 w.radius = new[] { 1.5f, 1.8f, 2.1f, 2.45f, 2.8f };
             });
-            // Orbit/projectile per-level stats live on their weapon components; these assets only
-            // carry the display name and max level.
+            // Chổi và vòi nước lưu các bảng chỉ số trực tiếp trên component. Asset chỉ cung cấp tên và cấp tối đa cho chúng.
             CreateOrLoadAsset<WeaponData>("Assets/ScriptableObjects/Weapons/ChoiQuay.asset", w =>
             { w.weaponName = "Chổi"; w.maxLevel = 5; });
             CreateOrLoadAsset<WeaponData>("Assets/ScriptableObjects/Weapons/VoiXit.asset", w =>
@@ -554,6 +559,7 @@ namespace VacuumSurvivor.EditorTools
             return "content built";
         }
 
+        // Nạp prefab UI và gắn vào Canvas. Kiểu T cho biết cần lấy controller nào để nối với phần còn lại của scene.
         static T AddUI<T>(Canvas canvas, string name) where T : Component
         {
             string path = "Assets/Prefabs/UI/" + name + ".prefab";
@@ -563,6 +569,7 @@ namespace VacuumSurvivor.EditorTools
             return go.GetComponent<T>();
         }
 
+        // ScreenSpaceOverlay đặt UI trên hình game. CanvasScaler dùng 1280 × 720 làm kích thước tham chiếu.
         static Canvas BuildCanvas()
         {
             var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -572,6 +579,7 @@ namespace VacuumSurvivor.EditorTools
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
 
+            // EventSystem cùng InputSystemUIInputModule chuyển thao tác chuột và bàn phím đến các nút trên Canvas.
             if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
                 new GameObject("EventSystem",
                     typeof(UnityEngine.EventSystems.EventSystem),
@@ -592,6 +600,7 @@ namespace VacuumSurvivor.EditorTools
             return list;
         }
 
+        // Dùng lại asset theo đường dẫn để giữ liên kết. Hàm init vẫn chạy với asset có sẵn nên có thể thay giá trị cũ.
         static T CreateOrLoadAsset<T>(string path, System.Action<T> init) where T : ScriptableObject
         {
             var a = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -618,6 +627,7 @@ namespace VacuumSurvivor.EditorTools
             return d;
         }
 
+        // Ghép ảnh, collider, dữ liệu và lớp hành vi cho từng prefab quái thường.
         static GameObject CreateEnemyPrefab(string path, EnemyData data, System.Type behaviour, float colliderRadius, SpriteKind kind)
         {
             var go = new GameObject(data.enemyName);
@@ -645,7 +655,7 @@ namespace VacuumSurvivor.EditorTools
         {
             var go = new GameObject(data.enemyName);
             go.layer = LayerMask.NameToLayer("Enemy");
-            go.transform.localScale = Vector3.one * 2.5f; // ~8x the robot's footprint
+            go.transform.localScale = Vector3.one * 2.5f; // Bán kính collider sau khi phóng to bằng bán kính gốc nhân 2,5.
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sortingOrder = 6;
             string spritePath = "Assets/Art/Soft2D/Bosses/" + System.IO.Path.GetFileNameWithoutExtension(path) + ".png";
@@ -662,7 +672,7 @@ namespace VacuumSurvivor.EditorTools
             boss.HairballData = hairball;
             boss.TelegraphColor = new Color(0.95f, 0.3f, 0.3f);
             var so = new SerializedObject(boss);
-            so.FindProperty("knockback").floatValue = 0f; // the boss is too big to be shoved
+            so.FindProperty("knockback").floatValue = 0f; // Tắt lực đẩy từ phản hồi trúng đòn của EnemyBase.
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
@@ -691,7 +701,7 @@ namespace VacuumSurvivor.EditorTools
             boss.BlowData = blow;
             boss.TelegraphColor = new Color(0.95f, 0.3f, 0.3f);
             var so = new SerializedObject(boss);
-            so.FindProperty("knockback").floatValue = 0f; // the boss is too big to be shoved
+            so.FindProperty("knockback").floatValue = 0f; // Tắt lực đẩy từ phản hồi trúng đòn của EnemyBase.
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
@@ -718,7 +728,7 @@ namespace VacuumSurvivor.EditorTools
 
         static GameObject CreateProjectilePrefab(string path)
         {
-            var go = new GameObject("Droplet");   // Default layer: Pickup↔Enemy collisions are off, triggers must still fire
+            var go = new GameObject("Droplet");   // Đạn dùng lớp Default vì lớp Pickup đã bỏ tương tác với Enemy.
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = LoadWeaponSprite("Droplet");
             ConfigureWeaponVisual(go, "Droplet");
@@ -735,6 +745,7 @@ namespace VacuumSurvivor.EditorTools
             return prefab;
         }
 
+        // Lưu sẵn ba ảnh trên cùng prefab để PowerUp.Init đổi ảnh khi tái sử dụng.
         static GameObject CreatePowerUpPrefab(string path)
         {
             var go = new GameObject("PowerUp");
@@ -774,6 +785,7 @@ namespace VacuumSurvivor.EditorTools
             return prefab;
         }
 
+        // Các hàm nạp sprite bên dưới dùng đường dẫn tài nguyên lúc dựng prefab trong Editor.
         static Sprite LoadWeaponSprite(string name)
         {
             string path = "Assets/Art/Soft2D/Weapons/" + name + ".png";

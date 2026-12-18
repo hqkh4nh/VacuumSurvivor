@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
+    // Còi có sát thương mỗi lần phát, lực đẩy, thời gian giữa hai lần và bán kính tác dụng.
     public struct PushTuning
     {
         public float Damage;
@@ -10,7 +11,7 @@ namespace VacuumSurvivor
         public float Radius;
     }
 
-    /// Pure resolver for the alarm-horn weapon's per-level stats. Index 0 is level 1; out-of-range clamps.
+    /// Chuyển cấp bắt đầu từ 1 thành chỉ số từ 0. Giới hạn riêng cho từng bảng thông số.
     public static class PushStats
     {
         public static PushTuning For(float[] damage, float[] knockback, float[] cycle, float[] radius, int level)

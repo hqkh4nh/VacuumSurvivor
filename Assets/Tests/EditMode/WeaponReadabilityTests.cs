@@ -3,8 +3,10 @@ using UnityEditor;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra vật liệu, dấu vết chuyển động và va chạm của vũ khí khi đối tượng được lấy lại từ pool.
 public class WeaponReadabilityTests
 {
+    // Hai vật liệu chọn hai nhánh của WeaponContrast bằng giá trị _Stroke là 1 hoặc 0.
     [TestCase("WeaponStroke", 1f)]
     [TestCase("WeaponSprite", 0f)]
     public void Contrast_materials_are_available_in_player_builds_and_compile(string name, float stroke)
@@ -16,6 +18,7 @@ public class WeaponReadabilityTests
         Assert.That(material.GetFloat("_Stroke"), Is.EqualTo(stroke));
     }
 
+    // Viên đạn dùng lại phải xóa vệt bay cũ để không vẽ một đường nối ngang phòng.
     [Test]
     public void Reused_projectile_clears_its_previous_motion_streak()
     {
@@ -35,6 +38,7 @@ public class WeaponReadabilityTests
         finally { Object.DestroyImmediate(go); }
     }
 
+    // Đảo vị trí tường và quái. Tường gần hơn thì sát thương bằng 0, quái gần hơn thì nhận 12.
     [TestCase(0.8f, 1.5f, 0f)]
     [TestCase(1.5f, 0.8f, 12f)]
     public void Fast_water_shot_resolves_the_first_surface_on_its_path(float wallX, float enemyX, float damage)
@@ -67,6 +71,7 @@ public class WeaponReadabilityTests
         }
     }
 
+    // Vệt lau dùng lại phải hiện rõ từ đầu và giữ vùng sát thương đúng với thông số khởi tạo.
     [Test]
     public void Reused_wet_patch_restores_opacity_and_keeps_its_damage_footprint()
     {
@@ -86,6 +91,7 @@ public class WeaponReadabilityTests
     }
 }
 
+// Mục tiêu giả chỉ cộng dồn sát thương để đo kết quả đường đạn mà không cần hành vi của một loại quái cụ thể.
 public class WaterShotTarget : MonoBehaviour, IDamageable
 {
     public float Damage { get; private set; }

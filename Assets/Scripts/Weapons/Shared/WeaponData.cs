@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Per-level tuning for a weapon, edited in the Inspector. Index 0 is level 1.
+    /// Asset chứa tên và giới hạn cấp. SuctionWeapon còn đọc hai mảng sát thương mỗi giây và bán kính từ đây.
     [CreateAssetMenu(menuName = "VacuumSurvivor/Weapon")]
     public class WeaponData : ScriptableObject
     {

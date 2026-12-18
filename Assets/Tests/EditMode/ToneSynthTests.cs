@@ -2,10 +2,12 @@ using NUnit.Framework;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra trực tiếp các mẫu âm thay vì phát qua loa. Độ dài, biên độ và mức giảm âm đều có thể đo được.
 public class ToneSynthTests
 {
     const int Rate = 44100;
 
+    // Lấy trị tuyệt đối trước khi tính trung bình để nửa sóng âm và dương không triệt tiêu nhau.
     static float AvgAbs(float[] s, float from01, float to01)
     {
         int a = Mathf.RoundToInt(s.Length * from01), b = Mathf.RoundToInt(s.Length * to01);
@@ -37,6 +39,7 @@ public class ToneSynthTests
         Assert.IsTrue(any);
     }
 
+    // So một đoạn ở cuối với đoạn ở giữa để kiểm tra âm nhỏ dần.
     [Test]
     public void Tone_envelope_decays_a_late_sample_is_quieter_than_a_mid_sample()
     {
@@ -50,6 +53,7 @@ public class ToneSynthTests
         Assert.AreEqual(0, ToneSynth.Tone(440f, 0f, Rate, ToneSynth.Wave.Sine, 0f, 0f).Length);
     }
 
+    // Mỗi tần số sinh một nốt. Độ dài cả giai điệu phải bằng tổng số mẫu của các nốt.
     [Test]
     public void Arp_concatenates_one_note_per_frequency()
     {

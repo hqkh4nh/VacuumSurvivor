@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra Current và IsDead khi sát thương nhỏ hơn, bằng hoặc vượt lượng máu còn lại của quái.
 public class HealthTests
 {
     [Test]

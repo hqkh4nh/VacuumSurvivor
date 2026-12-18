@@ -2,12 +2,11 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Boss Máy hút bụi cũ: the old handheld vacuum back for revenge. Cycles three attacks — Hút
-    /// (pulls the robot in), Thổi (coughs out a ring of Bụi bông) and Lao (telegraphs, then dashes
-    /// across the room). Timing lives in BossVacuumBrain; this applies it. Killing it wins the game.
+    /// Boss máy hút bụi kéo robot lại gần, thổi ra một vòng quái rồi báo hướng và lao thẳng.
     public class BossVacuum : EnemyBase
     {
         [SerializeField] EnemyData blowData;
+        // Tốc độ hút và lao tính bằng đơn vị mỗi giây. Với 8 quái mỗi lần thổi, hai vị trí kề nhau lệch 360/8 = 45 độ.
         [SerializeField] float pullSpeed = 3f;
         [SerializeField] int blowCount = 8;
         [SerializeField] float dashSpeed = 12f;
@@ -42,6 +41,7 @@ namespace VacuumSurvivor
             GameEvents.RaiseBossHealth(health.Current, data.maxHealth);
         }
 
+        // Tách quyết định theo thời gian từ BossVacuumBrain khỏi thao tác trên Rigidbody2D và các quái con.
         protected override void Move()
         {
             float dt = Time.fixedDeltaTime;
@@ -58,10 +58,11 @@ namespace VacuumSurvivor
             ApplyTelegraph(d.DashTelegraphing);
 
             if (d.DashActive) rb.linearVelocity = dashDir * dashSpeed;
-            else if (d.Pulling) rb.linearVelocity = Vector2.zero;   // standing still while it inhales
+            else if (d.Pulling) rb.linearVelocity = Vector2.zero;   // Boss đứng yên trong lúc hút.
             else rb.linearVelocity = ApproachVelocity();
         }
 
+        // Dựa vào thời gian từ đầu pha để nghiêng và co giãn hình qua BossPose, độc lập với va chạm.
         void LateUpdate()
         {
             float elapsed = Time.time - phaseStarted;
@@ -111,6 +112,7 @@ namespace VacuumSurvivor
             pose.Apply(offset, scale, facing);
         }
 
+        // Dịch robot về phía boss một đoạn bằng tốc độ hút nhân thời gian của bước vật lý.
         void Pull(float dt)
         {
             if (player == null) return;
@@ -121,6 +123,7 @@ namespace VacuumSurvivor
             if (RoomBounds.Instance != null) RoomBounds.Instance.Constrain(playerRb);
         }
 
+        // Chia đều góc quanh boss rồi dùng cos và sin để đặt quái trên đường tròn bán kính 1,2.
         void Blow()
         {
             if (SpawnRequest == null || blowData == null) return;
@@ -132,6 +135,7 @@ namespace VacuumSurvivor
             }
         }
 
+        // Ghi lại hướng lúc bắt đầu báo đòn để robot có thể né trước khi boss lao theo hướng đó.
         void ApplyTelegraph(bool telegraphing)
         {
             if (telegraphing)
@@ -160,6 +164,7 @@ namespace VacuumSurvivor
             GameEvents.RaiseBossHealth(health.Current, data.maxHealth);
         }
 
+        // GameManager quyết định thắng hay qua phòng dựa trên tiến độ Campaign.
         protected override void Die()
         {
             base.Die();

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// Shown on win or loss: the outcome banner, emblem, run stats, record badge, and replay buttons.
+    /// Màn thắng và thua dùng chung một prefab. GameManager báo kết quả sau khi RunTracker đã chốt số liệu.
     public class EndScreen : MonoBehaviour
     {
         [SerializeField] GameObject root;
@@ -38,6 +38,7 @@ namespace VacuumSurvivor
         void OnWon() => Show("NHÀ SẠCH BONG!", "6 giờ sáng. Chủ vừa thức dậy. May mà mình dọn xong kịp.", UITheme.Teal, true);
         void OnLost() => Show("HẾT PIN RỒI!", "Sáng ra, chủ thấy mình nằm giữa đống rác.", UITheme.Warning, false);
 
+        // Dùng chung bố cục, thay tiêu đề, màu, biểu tượng và nội dung theo kết quả được truyền vào.
         void Show(string title, string sub, Color color, bool won)
         {
             if (message != null)
@@ -62,6 +63,7 @@ namespace VacuumSurvivor
             root.GetComponentInChildren<Button>()?.Select();
         }
 
+        // Khi thắng, mỗi khung hình pha thêm màu bình minh. Dùng thời gian thực vì trận đã dừng.
         static System.Collections.IEnumerator Sunrise(Image shade)
         {
             Color night = shade.color;
@@ -74,6 +76,7 @@ namespace VacuumSurvivor
             shade.color = dawn;
         }
 
+        // Lấy dữ liệu cuối lượt từ Last để không phụ thuộc đồng hồ phòng hoặc robot còn hoạt động hay không.
         void PopulateStats(bool won)
         {
             var t = RunTracker.Instance;
@@ -86,8 +89,10 @@ namespace VacuumSurvivor
             var s = t.Last;
             int score = s.Score(won);
             int sec = Mathf.Max(0, s.seconds);
+            // Chia nguyên cho 60 lấy phút, chia dư lấy giây. Định dạng 00 luôn hiển thị hai chữ số.
             if (statTime != null) statTime.text = $"{sec / 60:00}:{sec % 60:00}";
             if (statKills != null) statKills.text = s.kills.ToString();
+            // Mỗi đơn vị bụi hiển thị thành 12 g. Khi tính điểm, RunStats.Score dùng số đơn vị bụi ban đầu.
             if (statDust != null) statDust.text = $"{s.dust * 12} g";
             if (statLevel != null) statLevel.text = $"Cấp {t.Level}";
             if (statScore != null) statScore.text = score.ToString("N0");
@@ -95,8 +100,8 @@ namespace VacuumSurvivor
             if (newRecordBadge != null)
             {
                 var top = SaveSystem.Load();
-                // RunTracker saves before raising Won/Lost, so a strict new record sits at top[0]
-                // and beats any previous second-place entry.
+                // Điểm mới đã được lưu. Muốn có huy hiệu, điểm phải dương, đứng đầu và cao hơn hạng nhì nếu có.
+                // Nhờ vậy, bằng kỷ lục cũ không làm hiện huy hiệu lần nữa.
                 bool isRecord = score > 0 && top.Count > 0 && score >= top[0].score && (top.Count == 1 || score > top[1].score);
                 newRecordBadge.SetActive(isRecord);
             }
@@ -104,6 +109,7 @@ namespace VacuumSurvivor
 
         public void PlayAgain() => GameManager.Restart();
 
+        // Khôi phục thời gian trước khi tải menu vì màn kết quả đang giữ timeScale bằng 0.
         public void ReturnToMenu()
         {
             Time.timeScale = 1f;

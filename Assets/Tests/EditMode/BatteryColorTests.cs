@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra cả hai phía của ngưỡng màu pin. Đúng 60% vẫn vàng, chỉ lớn hơn 60% mới xanh.
 public class BatteryColorTests
 {
     [Test]

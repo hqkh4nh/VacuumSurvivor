@@ -1,7 +1,6 @@
 namespace VacuumSurvivor
 {
-    /// Pure selection of the active wave for a given elapsed time: the latest wave whose start
-    /// has passed, or the earliest wave before any has started. Unit-testable in EditMode.
+    /// Lấy đợt có mốc bắt đầu gần nhất đã tới. Nếu chưa tới mốc nào thì lấy đợt sớm nhất.
     public static class WaveSchedule
     {
         public static WaveEntry Current(float t, WaveEntry[] entries)
@@ -10,6 +9,7 @@ namespace VacuumSurvivor
 
             WaveEntry earliest = entries[0];
             WaveEntry best = null;
+            // Duyệt cả mảng để kết quả vẫn đúng khi các mốc trong Inspector không xếp theo thời gian.
             foreach (var e in entries)
             {
                 if (e.startTime < earliest.startTime) earliest = e;

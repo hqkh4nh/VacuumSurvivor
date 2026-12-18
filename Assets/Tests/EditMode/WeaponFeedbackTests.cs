@@ -4,8 +4,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra vị trí vệt lau, độ dày và độ rõ của hiệu ứng bằng thông số có thể đo trong Editor.
 public class WeaponFeedbackTests
 {
+    // Di chuyển robot sau khi thả vệt để phát hiện pool đặt nhầm dưới đối tượng di chuyển.
     [Test]
     public void Trail_drops_stay_on_the_floor_when_player_moves()
     {
@@ -45,6 +47,7 @@ public class WeaponFeedbackTests
         finally { Object.DestroyImmediate(sprite); Object.DestroyImmediate(texture); }
     }
 
+    // Độ đục và thời lượng sóng quyết định người chơi có kịp nhìn thấy hiệu ứng trên sàn hay không.
     [Test]
     public void Scene_effects_have_sufficient_opacity_and_a_visible_horn_pulse_duration()
     {

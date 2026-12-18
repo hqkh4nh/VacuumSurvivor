@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// A pooled wet patch left by the mop-trail weapon: damages trash standing in it, then returns
-    /// to its pool after its lifetime. Continuous DPS, matching the suction model.
+    /// Mỗi vệt nước ở lại sàn khi robot đi tiếp. Quái đứng trong vùng sẽ chịu sát thương đến khi vệt hết hạn.
     public class TrailPatch : MonoBehaviour
     {
         int enemyMask;
@@ -22,6 +21,7 @@ namespace VacuumSurvivor
             if (surface != null) surfaceColor = surface.color;
         }
 
+        // Khởi tạo lại khi lấy từ pool. Tham số width ở đây được dùng làm bán kính kiểm tra va chạm.
         public void Init(float dps, float lifetime, float width, GameObjectPool owner)
         {
             this.dps = dps;
@@ -44,6 +44,7 @@ namespace VacuumSurvivor
                 color.a *= Mathf.Clamp01(remaining / Mathf.Max(0.01f, duration * 0.25f));
                 surface.color = color;
             }
+            // Độ mờ chỉ ảnh hưởng hình vẽ. Bán kính và sát thương mỗi giây được giữ nguyên trong suốt thời gian tồn tại.
             float damage = dps * Time.deltaTime;
             var hits = Physics2D.OverlapCircleAll(transform.position, radius, enemyMask);
             foreach (var h in hits)

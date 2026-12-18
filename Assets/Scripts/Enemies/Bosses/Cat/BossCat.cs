@@ -2,16 +2,16 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Boss Con mèo: a big, placid cat that wanders the room, sheds hairballs (Cục tóc rối) and
-    /// telegraphs a slap at a nearby robot. Timing/decisions live in BossCatBrain; this drives the
-    /// movement and applies the brain's decisions to the world. Killing it wins the slice.
+    /// Boss mèo dùng BossCatBrain để chọn hành vi. Lớp này thực hiện di chuyển, gọi cục tóc và đánh robot.
     public class BossCat : EnemyBase
     {
         [SerializeField] EnemyData hairballData;
+        // Mặc định mèo bắt đầu báo đòn trong tầm 3. Nếu sau 0,7 giây vẫn trúng, robot mất 15 pin và bị đẩy tối đa 6 đơn vị.
         [SerializeField] float slapRange = 3f;
         [SerializeField] float slapKnockback = 6f;
         [SerializeField] float slapDamage = 15f;
         [SerializeField] float windup = 0.7f;
+        // Khi mèo nổi giận, thời gian giữa hai lần rụng tóc giảm từ 3 xuống 2 giây.
         [SerializeField] float shedInterval = 3f;
         [SerializeField] float enragedShedInterval = 2f;
         [SerializeField] float slapCooldown = 6f;
@@ -37,6 +37,7 @@ namespace VacuumSurvivor
 
         protected override bool RecycleWhenFar => false;
 
+        // Khởi tạo lại trạng thái của boss trước khi báo máu tối đa và máu hiện tại cho HUD.
         protected override void OnEnable()
         {
             base.OnEnable();
@@ -58,6 +59,7 @@ namespace VacuumSurvivor
             float dist = player != null ? Vector2.Distance(player.position, rb.position) : 999f;
             float hpFraction = data.maxHealth > 0f ? health.Current / data.maxHealth : 0f;
 
+            // Một quyết định có thể vừa thả cục tóc vừa báo đòn. Chỉ SlapHit mới cho phép xử lý cú tát.
             var decision = brain.Tick(dt, dist, hpFraction);
             if (decision.Shed) Shed();
             if (decision.Telegraphing && !wasTelegraphing)
@@ -80,6 +82,7 @@ namespace VacuumSurvivor
             }
 
             Vector2 toTarget = roamTarget - rb.position;
+            // So bình phương khoảng cách với 0,09 tương đương đã cách đích không quá 0,3 đơn vị.
             if (toTarget.sqrMagnitude <= 0.09f)
             {
                 pauseTimer = arrivePause;
@@ -90,6 +93,7 @@ namespace VacuumSurvivor
             rb.linearVelocity = toTarget.normalized * (data.moveSpeed * decision.SpeedMult);
         }
 
+        // Điều chỉnh hình con sau bước di chuyển để tạo dáng đi, chồm và vung chân mà không đổi collider.
         void LateUpdate()
         {
             float sinceSlap = Time.time - slapReleased;
@@ -123,6 +127,7 @@ namespace VacuumSurvivor
                 SpawnRequest(hairballData, rb.position);
         }
 
+        // Nếu robot lướt hoặc còn miễn sát thương, bỏ qua cả phần đẩy lùi.
         void Slap()
         {
             if (player == null) return;
@@ -134,6 +139,7 @@ namespace VacuumSurvivor
 
             Vector2 away = (playerRb.position - rb.position).normalized;
             float distance = slapKnockback;
+            // Quét collider theo hướng đẩy. Giới hạn quãng đường ở vật cản gần nhất rồi kiểm tra thêm biên phòng.
             if (playerRb.Cast(away, SlapWalls, slapObstructions, distance) > 0)
                 distance = Mathf.Max(0f, slapObstructions[0].distance - Physics2D.defaultContactOffset);
             playerRb.position += away * distance;
@@ -161,7 +167,7 @@ namespace VacuumSurvivor
 
         protected override void Die()
         {
-            base.Die(); // drops dust and deactivates (the boss has no pool)
+            base.Die(); // Xử lý rơi bụi và tắt boss trước khi GameManager chuyển phòng.
             if (GameManager.Instance != null) GameManager.Instance.BossDefeated();
         }
     }

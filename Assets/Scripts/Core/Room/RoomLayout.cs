@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Authored room art and collision references; furniture is positioned in the prefab.
+    /// Mỗi prefab phòng chứa sàn, tường và collider của nội thất. Sửa cách bố trí ngay trong prefab.
     public sealed class RoomLayout : MonoBehaviour
     {
         [SerializeField] Vector2 size;
@@ -15,6 +15,7 @@ namespace VacuumSurvivor
 
         public Vector2 ClearPosition(Vector2 point, float radius, Rect area)
         {
+            // Nới hộp bao mỗi món đồ thêm bán kính vật và khoảng hở 0,16 để chỉ cần kiểm tra tâm.
             float padding = radius + 0.16f;
             bool Blocked(Vector2 candidate)
             {
@@ -26,9 +27,11 @@ namespace VacuumSurvivor
                 }
                 return false;
             }
+            // Giữ nguyên vị trí cũ nếu vẫn trống, tránh làm robot nhảy chỗ sau mỗi lần đổi phòng.
             if (!Blocked(point)) return point;
             Vector2 best = area.center;
             float distance = float.PositiveInfinity;
+            // So khoảng cách bình phương để khỏi lấy căn. Loại cả điểm bị kẹt sau khi ép vào biên.
             void Consider(Vector2 candidate)
             {
                 candidate = RoomGeometry.Clamp(area, candidate, Vector2.one * radius);
@@ -37,6 +40,7 @@ namespace VacuumSurvivor
                 best = candidate;
                 distance = next;
             }
+            // Thử tâm phòng và bốn vị trí sát từng món đồ. Nếu không có điểm hợp lệ thì best vẫn là tâm.
             Consider(area.center);
             foreach (var obstacle in obstacles)
             {

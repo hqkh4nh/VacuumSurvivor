@@ -3,8 +3,7 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor
 {
-    /// A centre-screen banner that appears during the between-level transition announcing the room
-    /// the robot just cleared.
+    /// Thông báo phòng vừa hoàn thành. LevelChanged cung cấp chỉ số phòng sắp vào, nên chỉ số 1 nghĩa là vừa xong phòng khách.
     public class LevelBanner : MonoBehaviour
     {
         [SerializeField] GameObject root;
@@ -22,6 +21,7 @@ namespace VacuumSurvivor
             nextRoom = index;
         }
 
+        // Chỉ hiển thị trong Transition để lần vào phòng đầu tiên không hiện thông báo vượt màn.
         void Update()
         {
             bool shouldShow = GameManager.Instance != null &&

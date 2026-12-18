@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    // Uses real time so panels can arrive while gameplay is paused.
+    // Hiệu ứng mở bảng dùng thời gian thực nên vẫn chạy khi bảng nâng cấp hoặc kết quả đặt timeScale về 0.
     internal sealed class PanelEntrance : MonoBehaviour
     {
         CanvasGroup group;
@@ -10,6 +10,7 @@ namespace VacuumSurvivor
         float elapsed;
         float duration;
 
+        // Tận dụng component có sẵn khi mở lại cùng một bảng và bắt đầu lại hiệu ứng từ đầu.
         public static void Play(GameObject panel, float seconds = 0.2f)
         {
             if (!Application.isPlaying) return;
@@ -33,6 +34,7 @@ namespace VacuumSurvivor
         {
             elapsed += Time.unscaledDeltaTime;
             float progress = Mathf.Clamp01(elapsed / duration);
+            // Hàm bậc ba làm bảng hiện nhanh lúc đầu rồi chậm dần khi gần đạt kích thước gốc.
             Apply(1f - Mathf.Pow(1f - progress, 3f));
             if (progress >= 1f) enabled = false;
         }
@@ -45,6 +47,7 @@ namespace VacuumSurvivor
 
         void OnDisable() => Restore();
 
+        // Khôi phục độ đục và tỉ lệ gốc kể cả khi bảng bị đóng giữa hiệu ứng.
         void Restore()
         {
             if (group == null) return;

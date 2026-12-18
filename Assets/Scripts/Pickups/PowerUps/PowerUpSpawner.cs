@@ -2,10 +2,11 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Rolls for a floor power-up whenever trash dies and drops one at the kill site.
+    /// Quái chết có cơ hội rơi thêm vật phẩm bên cạnh bụi. Mỗi vật phẩm được khởi tạo lại từ cùng một pool.
     public class PowerUpSpawner : MonoBehaviour
     {
         [SerializeField] GameObject powerUpPrefab;
+        // Xác suất mặc định mỗi lần là 5%. Đây là phép thử độc lập nên 20 lần hạ quái vẫn có thể chưa rơi vật phẩm.
         [SerializeField] float dropChance = 0.05f;
         [SerializeField] float batteryAmount = 30f;
         [SerializeField] float bombRadius = 5f;
@@ -32,6 +33,7 @@ namespace VacuumSurvivor
         void OnDied(Vector2 pos, int dustAmount)
         {
             if (powerUpPrefab == null) return;
+            // Lần rút đầu quyết định có rơi hay không. Chỉ khi rơi mới rút số tiếp theo để chọn loại.
             if (!PowerUpRoll.ShouldDrop(rng.NextDouble(), dropChance)) return;
 
             if (RoomBounds.Instance != null) pos = RoomBounds.Instance.ClearPosition(pos, RoomBounds.RadiusOf(powerUpPrefab));

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// So sánh thời gian trong phòng với mốc bắt đầu từng đợt, gồm cả trước đợt đầu và sau đợt cuối.
 public class WaveScheduleTests
 {
     static WaveEntry[] Entries() => new[]
@@ -24,6 +25,7 @@ public class WaveScheduleTests
         Assert.AreSame(e[1], WaveSchedule.Current(40f, e));
     }
 
+    // Ngay tại thời điểm đổi đợt phải dùng đợt mới, không chờ sang khung hình tiếp theo.
     [Test]
     public void Start_boundary_is_inclusive()
     {

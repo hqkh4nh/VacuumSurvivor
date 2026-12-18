@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using VacuumSurvivor;
 
+// Kiểm tra ba prefab bản đồ thật trong project. Mỗi dòng TestCase dưới đây ghép tên phòng, ảnh sàn và kích thước.
 public class AuthoredRoomTests
 {
     [TestCase("LivingRoom", "LivingFloor", 32f, 24f)]
@@ -28,6 +29,7 @@ public class AuthoredRoomTests
         foreach (var script in prefab.GetComponentsInChildren<MonoBehaviour>(true)) Assert.That(script, Is.Not.Null, "Missing script in authored room");
     }
 
+    // So số đối tượng trước và sau đổi phòng, đồng thời xác nhận chỉ một layout hoạt động.
     [Test]
     public void Changing_rooms_only_selects_existing_layouts()
     {
@@ -59,6 +61,7 @@ public class AuthoredRoomTests
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
+    // Thử cả robot bán kính 0,45 và boss bán kính 1,5 để phát hiện lối đi chỉ vừa nhân vật nhỏ.
     [TestCase(0, 0.45f)] [TestCase(1, 0.45f)] [TestCase(2, 0.45f)]
     [TestCase(0, 1.5f)] [TestCase(1, 1.5f)] [TestCase(2, 1.5f)]
     public void Robot_and_boss_can_reach_every_open_grid_cell_and_spawn_outside_furniture(int index, float radius)
@@ -76,6 +79,7 @@ public class AuthoredRoomTests
             var obstacles = new SerializedObject(layout).FindProperty("obstacles");
             var blockers = new List<Bounds>();
             for (int i = 0; i < obstacles.arraySize; i++) blockers.Add(((BoxCollider2D)obstacles.GetArrayElementAtIndex(i).objectReferenceValue).bounds);
+            // Dùng khoảng hở kiểm tra 0,15 nhỏ hơn một chút so với 0,16 trong RoomLayout, tránh lỗi làm tròn sát mép.
             bool Blocked(Vector2 p)
             {
                 foreach (var bounds in blockers)
@@ -90,6 +94,7 @@ public class AuthoredRoomTests
                 Assert.That(clear.x, Is.InRange(room.Area.xMin + radius, room.Area.xMax - radius));
                 Assert.That(clear.y, Is.InRange(room.Area.yMin + radius, room.Area.yMax - radius));
             }
+            // Lấy mẫu sàn theo lưới cách nhau 0,5 đơn vị. Đây là phép kiểm tra trên lưới, không xét mọi tọa độ liên tục.
             const float step = 0.5f;
             int columns = Mathf.FloorToInt((room.Area.width - radius * 2) / step) + 1;
             int rows = Mathf.FloorToInt((room.Area.height - radius * 2) / step) + 1;
@@ -106,6 +111,7 @@ public class AuthoredRoomTests
                 if (point.sqrMagnitude < nearest) { nearest = point.sqrMagnitude; start = cell; }
             }
             Assert.That(open.Count, Is.GreaterThan(0));
+            // Duyệt theo chiều rộng (BFS). Nếu từ ô đầu không thăm hết các ô trống thì nội thất đã tạo vùng bị cô lập.
             var visited = new HashSet<Vector2Int> { start };
             var queue = new Queue<Vector2Int>(); queue.Enqueue(start);
             Vector2Int[] moves = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };

@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Brooms that orbit the robot; each broom tip deals continuous damage to trash it overlaps.
-    /// The GDD describes per-touch damage; continuous DPS at the tips matches the suction model and
-    /// avoids per-enemy hit bookkeeping.
+    /// Chổi quay quanh robot. Chỉ phần đầu của mỗi chổi kiểm tra quái để gây sát thương liên tục.
     public class OrbitWeapon : WeaponBase
     {
         [SerializeField] Transform pivot;
@@ -27,7 +25,7 @@ namespace VacuumSurvivor
         void OnEnable() => Layout();
         protected override void OnLevelChanged() => Layout();
 
-        /// Spread the active brooms evenly around the pivot for the current level; hide the rest.
+        /// Chia đều 360 độ cho số chổi đang có. Ví dụ ba chổi lệch nhau 120 độ quanh cùng một trục.
         void Layout()
         {
             if (brooms == null) return;
@@ -55,11 +53,13 @@ namespace VacuumSurvivor
             if (pivot != null)
             {
                 if (!pivot.gameObject.activeSelf) { pivot.gameObject.SetActive(true); Layout(); }
+                // Quay đối tượng cha để mọi chổi di chuyển đồng thời và vẫn cách đều nhau.
                 angle += t.RotSpeed * Time.deltaTime;
                 pivot.localRotation = Quaternion.Euler(0f, 0f, angle);
             }
 
             if (brooms == null) return;
+            // tipRadius là bán kính vùng gây sát thương của từng đầu chổi, còn Radius là bán kính quỹ đạo.
             float damage = t.Dps * Time.deltaTime;
             for (int i = 0; i < brooms.Length && i < t.Count; i++)
             {

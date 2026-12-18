@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using VacuumSurvivor;
 
+// Kiểm tra chuỗi hút, thổi, lao bằng các bước thời gian mô phỏng và đếm số lần phát đòn.
 public class BossVacuumBrainTests
 {
-    // Records the distinct run of phases a brain passes through over `seconds`, ticking at `dt`.
+    // Chỉ lưu pha khi có thay đổi để dễ đối chiếu thứ tự, dù mỗi pha kéo dài nhiều nhịp.
     static List<BossVacuumBrain.Phase> PhaseRun(BossVacuumBrain brain, float seconds, float dt)
     {
         var run = new List<BossVacuumBrain.Phase>();
@@ -29,8 +30,7 @@ public class BossVacuumBrainTests
     {
         var brain = new BossVacuumBrain();
         int bursts = 0;
-        // 8.5s covers one full cycle (~9.1s wall but the blow lands at ~4.5s) without reaching
-        // the next cycle's blow.
+        // Trong 8,5 giây có lần thổi đầu tiên nhưng chưa tới lần thứ hai. Đếm để bắt lỗi thổi liên tiếp.
         for (float t = 0f; t < 8.5f; t += 0.05f)
             if (brain.Tick(0.05f).BlowBurst) bursts++;
         Assert.AreEqual(1, bursts);
@@ -68,7 +68,7 @@ public class BossVacuumBrainTests
     public void Cycle_repeats_in_order()
     {
         var run = PhaseRun(new BossVacuumBrain(), 17f, 0.05f);
-        // The cycle is ~9.15s, so 17s spans exactly two Suck entries.
+        // Khoảng thử 17 giây bao gồm hai lần bắt đầu pha hút.
         int sucks = run.FindAll(p => p == BossVacuumBrain.Phase.Suck).Count;
         Assert.AreEqual(2, sucks);
     }
