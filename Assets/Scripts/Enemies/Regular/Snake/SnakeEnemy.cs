@@ -2,18 +2,20 @@ using UnityEngine;
 
 namespace VacuumSurvivor
 {
-    /// Dây sạc: crawls toward the player along a weaving path and, on contact, wraps the robot's
-    /// wheels so it cannot move for a moment.
+    /// <summary>Dây sạc bò ngoằn ngoèo theo robot. Mỗi lần được bật lại đều tính nhịp uốn từ đầu.</summary>
     public class SnakeEnemy : EnemyBase
     {
-        float startTime;
+        float startTime;  // Mốc tham chiếu để tính pha dao động từ lúc xuất hiện.
 
+        // Mỗi lần lấy dây từ pool, đặt lại mốc để bắt đầu đường lượn từ đầu.
         protected override void OnEnable()
         {
             base.OnEnable();
             startTime = Time.time;
         }
 
+        // toward là hướng thẳng tới robot.
+        // SnakeWeave thêm độ lệch ngang theo tuổi của quái trước khi nhân tốc độ.
         protected override void Move()
         {
             if (player == null) { rb.linearVelocity = Vector2.zero; return; }
@@ -22,6 +24,8 @@ namespace VacuumSurvivor
             rb.linearVelocity = dir * data.moveSpeed;
         }
 
+        // EnemyBase đã xét sát thương.
+        // Phần riêng của dây là gọi Root để khóa di chuyển trong rootDuration giây.
         protected override void OnContactPlayer(PlayerStats stats)
         {
             var pc = stats.GetComponent<PlayerController>();

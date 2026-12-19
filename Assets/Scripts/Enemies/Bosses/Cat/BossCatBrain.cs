@@ -1,12 +1,17 @@
 namespace VacuumSurvivor
 {
-    /// Pure decision/timer kernel for the cat boss: when to shed a hairball, when to telegraph and
-    /// land a slap, and when enrage kicks in. No Unity types, so it is unit-testable in EditMode.
-    /// The MonoBehaviour owns all movement; this only answers "what should happen this frame".
+    /// <summary>
+    /// Quyết định lúc rụng tóc, báo đòn và tát.
+    /// BossCat nhận kết quả từng nhịp để điều khiển hình ảnh và vật lý.
+    /// </summary>
     public class BossCatBrain
     {
+        // Hai trạng thái chính là đi quanh phòng và lấy đà.
+        // Rụng tóc có bộ đếm riêng nên có thể diễn ra ở cả hai.
         public enum Phase { Roaming, SlapWindup }
 
+        // Kết quả của một lần Tick. Shed yêu cầu sinh tóc, Telegraphing bật cảnh báo, SlapHit cho phép gây
+        // sát thương. Enraged và SpeedMult mô tả trạng thái nổi giận cùng hệ số tốc độ.
         public struct Decision
         {
             public bool Shed;
@@ -16,20 +21,22 @@ namespace VacuumSurvivor
             public float SpeedMult;
         }
 
-        readonly float shedInterval;
-        readonly float enragedShedInterval;
-        readonly float slapCooldown;
-        readonly float slapRange;
-        readonly float windup;
-        readonly float enrageFraction;
-        readonly float enragedSpeedMult;
+        readonly float shedInterval;  // Khoảng rụng tóc bình thường, tính bằng giây.
+        readonly float enragedShedInterval;  // Khoảng rụng tóc khi máu thấp.
+        readonly float slapCooldown;  // Thời gian cần tích lũy trước khi có thể báo cú tát.
+        readonly float slapRange;  // Cự ly để bắt đầu báo và để đánh trúng.
+        readonly float windup;  // Khoảng lấy đà cho robot né.
+        readonly float enrageFraction;  // Ngưỡng tỉ lệ máu để nổi giận.
+        readonly float enragedSpeedMult;  // Hệ số nhân tốc độ di chuyển khi nổi giận.
 
-        float shedTimer;
-        float slapTimer;
-        float windupTimer;
+        float shedTimer;  // Thời gian từ lần rụng tóc gần nhất.
+        float slapTimer;  // Thời gian chờ tát đã tích lũy khi đi quanh phòng.
+        float windupTimer;  // Thời gian đã lấy đà ở cú hiện tại.
 
-        public Phase Current { get; private set; } = Phase.Roaming;
+        public Phase Current { get; private set; } = Phase.Roaming;  // Khởi đầu bằng đi quanh phòng, chưa vung chân.
 
+        // BossCat truyền các mốc theo prefab.
+        // Nếu dùng hai tham số cuối mặc định, dưới 30% máu mèo chạy bằng 150% tốc độ ban đầu.
         public BossCatBrain(float shedInterval = 3f, float enragedShedInterval = 2f,
             float slapCooldown = 6f, float slapRange = 3f, float windup = 0.7f,
             float enrageFraction = 0.3f, float enragedSpeedMult = 1.5f)
@@ -43,6 +50,7 @@ namespace VacuumSurvivor
             this.enragedSpeedMult = enragedSpeedMult;
         }
 
+        // hpFraction là tỉ lệ từ 0 đến 1. Dưới ngưỡng mặc định 0,3 mèo chạy nhanh hơn và đổi chu kỳ rụng tóc.
         public Decision Tick(float dt, float distToPlayer, float hpFraction)
         {
             var d = new Decision
@@ -56,14 +64,14 @@ namespace VacuumSurvivor
             if (shedTimer >= interval)
             {
                 d.Shed = true;
+                // Trừ một chu kỳ để giữ lại phần lẻ đã trôi qua thay vì làm chậm lần rụng kế tiếp.
                 shedTimer -= interval;
             }
 
             if (Current == Phase.Roaming)
             {
                 slapTimer += dt;
-                // Timer is not reset when out of range, so a slap fires as soon as the player
-                // steps close once the cooldown has already passed.
+                // Khi robot ở xa, thời gian chờ vẫn tích lũy. Đã hồi xong thì vừa vào tầm sẽ bắt đầu báo đòn.
                 if (slapTimer >= slapCooldown && distToPlayer <= slapRange)
                 {
                     Current = Phase.SlapWindup;
@@ -78,6 +86,8 @@ namespace VacuumSurvivor
                 windupTimer += dt;
                 if (windupTimer >= windup)
                 {
+                    // Kiểm tra khoảng cách lần nữa khi vung chân để
+                    // robot kịp thoát khỏi tầm trong lúc báo đòn.
                     d.SlapHit = distToPlayer <= slapRange;
                     Current = Phase.Roaming;
                 }

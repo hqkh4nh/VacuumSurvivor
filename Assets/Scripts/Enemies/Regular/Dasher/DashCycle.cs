@@ -1,12 +1,12 @@
 namespace VacuumSurvivor
 {
-    /// Pure timer kernel for Tất lẻ: aim in place (telegraphing), lunge, recover, repeat. No Unity
-    /// types, so it is unit-testable in EditMode. The MonoBehaviour owns movement and reads the
-    /// locked dash direction on the frame StartedDash flips true.
+    /// <summary>Bộ đếm ba giai đoạn của Tất lẻ. Ngắm → lao → hồi sức, sau đó lặp lại.</summary>
     public class DashCycle
     {
         public enum Phase { Aiming, Dashing, Recovering }
 
+        // Kết quả trả về cho một nhịp. Phase xác định có di chuyển không,
+        // StartedDash để khóa hướng đúng một lần, Telegraphing dùng để đổi màu báo trước.
         public struct Decision
         {
             public Phase Phase;
@@ -14,13 +14,14 @@ namespace VacuumSurvivor
             public bool Telegraphing;
         }
 
-        readonly float aimTime;
-        readonly float dashDuration;
-        readonly float recoverTime;
-        float timer;
+        readonly float aimTime;  // Số giây đứng ngắm.
+        readonly float dashDuration;  // Số giây lao theo hướng đã khóa.
+        readonly float recoverTime;  // Số giây chờ sau khi lao.
+        float timer;  // Thời gian tích lũy trong pha đang xử lý.
 
-        public Phase Current { get; private set; } = Phase.Aiming;
+        public Phase Current { get; private set; } = Phase.Aiming;  // Chu kỳ bắt đầu ở bước ngắm để người chơi có thời gian né.
 
+        // Nhận ba thời lượng từ EnemyData. Nếu không truyền thì lần lượt là 1, 0,5 và 0,6 giây.
         public DashCycle(float aimTime = 1f, float dashDuration = 0.5f, float recoverTime = 0.6f)
         {
             this.aimTime = aimTime;
@@ -28,6 +29,7 @@ namespace VacuumSurvivor
             this.recoverTime = recoverTime;
         }
 
+        // Trừ thời lượng vừa qua để giữ phần thời gian dư. StartedDash chỉ bật đúng nhịp chuyển sang lao.
         public Decision Tick(float dt)
         {
             timer += dt;
