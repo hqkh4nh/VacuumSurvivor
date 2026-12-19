@@ -8,35 +8,49 @@ using UnityEngine.UI;
 
 namespace VacuumSurvivor.EditorTools
 {
-    /// Configures imported Soft 2D UI sprites and upgrades HUD, Pause, EndScreen, and MainMenu prefabs
-    /// in-place so existing scene references stay intact.
+    /// <summary>
+    /// Công cụ Editor chỉnh các prefab giao diện ngay tại đường dẫn cũ để scene giữ được tham chiếu.
+    /// Khi chơi, các controller như HUD và EndScreen đọc các thành phần đã lưu trong prefab.
+    /// </summary>
     public static class UIUpgrader
     {
+        // Các màu dưới đây dùng khi chỉnh prefab trong Editor.
+        // Color nhận bốn thành phần đỏ, lục, lam và độ đục.
+        // Ba màu chữ đầu lần lượt dùng cho nội dung chính, nội dung nhấn mạnh và chú thích phụ.
         static readonly Color TextCream = new Color(0.96f, 0.95f, 0.89f, 1f);
         static readonly Color TextMint = new Color(0.59f, 0.98f, 0.83f, 1f);
         static readonly Color TextMuted = new Color(0.70f, 0.83f, 0.82f, 1f);
-        static readonly Color TextDark = new Color(0.05f, 0.14f, 0.16f, 1f);
-        static readonly Color GoldAccent = new Color(0.98f, 0.80f, 0.28f, 1f);
-        static readonly Color InsetBg = new Color(0.04f, 0.11f, 0.14f, 0.90f);
-        static readonly Color ScrimBg = new Color(0.03f, 0.06f, 0.09f, 0.82f);
-        static readonly Color OutlineDark = new Color(0.06f, 0.04f, 0.08f, 0.92f);
+        static readonly Color TextDark = new Color(0.05f, 0.14f, 0.16f, 1f);  // Chữ đậm trên nút sáng.
+        static readonly Color GoldAccent = new Color(0.98f, 0.80f, 0.28f, 1f);  // Viền phím bấm và số điểm.
+        static readonly Color InsetBg = new Color(0.04f, 0.11f, 0.14f, 0.90f);  // Nền ô nhỏ bên trong bảng.
+        static readonly Color ScrimBg = new Color(0.03f, 0.06f, 0.09f, 0.82f);  // Lớp tối phủ sau bảng.
+        static readonly Color OutlineDark = new Color(0.06f, 0.04f, 0.08f, 0.92f);  // Màu viền chữ và nút kéo.
 
+        // Lệnh này ghi thay đổi lên asset. Cấu hình ảnh trước rồi mới gán vào các prefab sử dụng chúng.
         [MenuItem("VacuumSurvivor/Upgrade UI Prefabs")]
         public static string UpgradeAll()
         {
+            // Chạy theo thứ tự phụ thuộc. HUD chứa cả bảng Pause. Ba hàm Upgrade bên dưới chỉnh HUD,
+            // EndScreen và MainMenuScreen. Muốn xem bảng chọn thẻ, mở riêng LevelUpPanel.prefab.
             ConfigureSprites();
             WireSkillUpgradeIcons();
             UpgradeHUD();
             UpgradeEndScreen();
             UpgradeMainMenu();
+            // Áp dụng lựa chọn scene khi bấm Play,
+            // ghi các asset đã đánh dấu thay đổi rồi đồng bộ lại AssetDatabase.
             BootFromMainMenu.Apply();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return "Upgraded UI sprites, UpgradeData icons, HUD, Pause, EndScreen, and MainMenu.";
         }
 
+        // Border là số pixel giữ ở bốn mép trái, dưới, phải, trên khi dùng Image.Type.Sliced.
+        // ModalFrame giữ 56 px mỗi mép để góc bo không bị kéo méo.
+        // Vector4.zero dùng cho ảnh không cần chia mép.
         static void ConfigureSprites()
         {
+            // Nhập xong file ảnh trước khi tìm TextureImporter và Sprite theo đường dẫn.
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
             ConfigureSprite("Assets/Art/Interface/ModalFrame.png", new Vector4(56, 56, 56, 56));
@@ -50,6 +64,7 @@ namespace VacuumSurvivor.EditorTools
             ConfigureSprite("Assets/Art/Interface/UpgradeIcons/TurbineLuot.png", Vector4.zero);
             ConfigureSprite("Assets/Art/Interface/UpgradeIcons/BuongHutBui.png", Vector4.zero);
 
+            // Chỉ lưu tên gốc trong mảng. Vòng lặp ghép chung thư mục và đuôi .png cho từng biểu tượng.
             string[] icons =
             {
                 "IconBattery", "IconDust", "IconClock", "IconPause", "IconVolume",
@@ -59,46 +74,62 @@ namespace VacuumSurvivor.EditorTools
                 ConfigureSprite($"Assets/Art/Interface/Icons/{name}.png", Vector4.zero);
         }
 
+        // Chỉ nhập lại ảnh nếu có thay đổi thiết lập, tránh xử lý lại cùng một tài nguyên nhiều lần.
         static void ConfigureSprite(string path, Vector4 border)
         {
+            // path là đường dẫn dưới Assets. importer quản lý cách Unity đọc file ảnh trong dự án.
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null) throw new InvalidOperationException("Missing texture: " + path);
 
+            // changed ghi nhận có ít nhất một thiết lập khác giá trị cần dùng.
+            // Single coi cả ảnh là một sprite.
             bool changed = false;
             if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
             if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
+            // Quy ước 100 pixel trên mỗi đơn vị.
+            // Cho phép sai số 0,01 khi so sánh số thực để tránh nhập lại vô ích.
             if (Mathf.Abs(importer.spritePixelsPerUnit - 100f) > 0.01f) { importer.spritePixelsPerUnit = 100f; changed = true; }
+            // Xử lý mép trong suốt và tắt các bản ảnh thu nhỏ (mipmap) cho bộ ảnh giao diện.
             if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; changed = true; }
             if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
             if (importer.spriteBorder != border) { importer.spriteBorder = border; changed = true; }
             if (changed) importer.SaveAndReimport();
         }
 
+        // Nối biểu tượng với dữ liệu thẻ để LevelUpPanel có thể đọc trực tiếp từ UpgradeData.
         static void WireSkillUpgradeIcons()
         {
             AssignUpgradeIcon("Assets/ScriptableObjects/Upgrades/TurbineLuot.asset", "Assets/Art/Interface/UpgradeIcons/TurbineLuot.png");
             AssignUpgradeIcon("Assets/ScriptableObjects/Upgrades/BuongHutBui.asset", "Assets/Art/Interface/UpgradeIcons/BuongHutBui.png");
         }
 
+        // assetPath dẫn đến dữ liệu nâng cấp, spritePath dẫn đến ảnh. Hai file được nối qua trường icon.
         static void AssignUpgradeIcon(string assetPath, string spritePath)
         {
             var upgrade = AssetDatabase.LoadAssetAtPath<UpgradeData>(assetPath);
             var sprite = LoadSprite(spritePath);
             if (upgrade == null || sprite == null) return;
             upgrade.icon = sprite;
+            // Đánh dấu ScriptableObject đã thay đổi để lệnh SaveAssets cuối UpgradeAll ghi dữ liệu xuống đĩa.
             EditorUtility.SetDirty(upgrade);
         }
 
+        // Mở nội dung prefab để chỉnh sửa, lưu lại rồi giải phóng bản tạm trong finally.
         static void UpgradeHUD()
         {
             const string path = "Assets/Prefabs/UI/HUD.prefab";
             var root = PrefabUtility.LoadPrefabContents(path);
             try
             {
+                // root là bản prefab đang chỉnh. hud nhận các ô thông tin, overlay nhận nút Pause và các
+                // thành phần của bảng tạm dừng.
+                // Find bên dưới phụ thuộc vào đúng tên và cấp con trong Hierarchy.
                 var hud = root.GetComponent<HUD>();
                 var overlay = root.GetComponent<GameplayOverlay>();
                 var font = LoadDefaultFont();
 
+                // Tải các khung và nền nút một lần để truyền cho các hàm tạo con. WhiteSquare là ảnh trắng
+                // có thể nhuộm màu bằng Image.color, dùng cho nhiều thanh và nền nhỏ.
                 var modalSprite = LoadSprite("Assets/Art/Interface/ModalFrame.png");
                 var skillFrame = LoadSprite("Assets/Art/Interface/SkillSlotFrame.png");
                 var equipFrame = LoadSprite("Assets/Art/Interface/EquipSlotFrame.png");
@@ -106,10 +137,14 @@ namespace VacuumSurvivor.EditorTools
                 var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
                 var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
 
-                // 1. Polish StatusPlate with Battery & Dust icons
+                // Bố trí biểu tượng pin, bụi và các thanh tiến độ trong bảng trạng thái.
                 var statusPlate = root.transform.Find("StatusPlate") as RectTransform;
                 if (statusPlate != null)
                 {
+                    // Trong Canvas, anchoredPosition là độ lệch của pivot so với neo.
+                    // X dương sang phải, Y âm đi xuống.
+                    // Khi hai neo trùng nhau, sizeDelta là chiều rộng
+                    // và chiều cao theo đơn vị bố cục của Canvas.
                     statusPlate.anchoredPosition = new Vector2(20f, -18f);
                     statusPlate.sizeDelta = new Vector2(284f, 118f);
                 }
@@ -148,6 +183,8 @@ namespace VacuumSurvivor.EditorTools
                 var dustProgress = root.transform.Find("Dust Progress") as RectTransform;
                 if (dustProgress != null)
                 {
+                    // Neo (0, 1) chỉ góc trên trái của cha. Đặt pivot cùng góc để khi đổi kích thước,
+                    // nhãn mở rộng sang phải và xuống dưới từ vị trí cố định.
                     dustProgress.anchorMin = new Vector2(0f, 1f);
                     dustProgress.anchorMax = new Vector2(0f, 1f);
                     dustProgress.pivot = new Vector2(0f, 1f);
@@ -156,6 +193,8 @@ namespace VacuumSurvivor.EditorTools
                     StyleText(dustProgress.GetComponent<UnityEngine.UI.Text>(), 15, FontStyle.Bold, new Color(0.62f, 0.88f, 1f, 1f), true);
                 }
 
+                // Xóa đúng biểu tượng cùng tên trước khi thêm.
+                // Giữ lại Image của pin để HUD thay màu theo trạng thái.
                 RemoveChildIfExists(root.transform, "BatteryHudIcon");
                 var batteryIconImg = CreateIcon(root.transform, "BatteryHudIcon", LoadSprite("Assets/Art/Interface/Icons/IconBattery.png"),
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -34f), new Vector2(30f, 36f));
@@ -164,7 +203,7 @@ namespace VacuumSurvivor.EditorTools
                 CreateIcon(root.transform, "DustHudIcon", LoadSprite("Assets/Art/Interface/Icons/IconDust.png"),
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(33f, -82f), new Vector2(28f, 28f));
 
-                // 2. Polish RoomPlate with Clock icon & BossBar alignment
+                // Căn đồng hồ, tên phòng và thanh máu boss cùng vùng phía trên.
                 var roomPlate = root.transform.Find("RoomPlate") as RectTransform;
                 if (roomPlate != null)
                 {
@@ -195,7 +234,7 @@ namespace VacuumSurvivor.EditorTools
                 if (bossBar != null)
                     bossBar.anchoredPosition = new Vector2(0f, -110f);
 
-                // Upgrade Dock indicator frame
+                // Bổ sung khung chỉ hướng đế sạc. GameplayOverlay cập nhật vị trí khi chơi.
                 var dockInd = root.transform.Find("Dock indicator");
                 if (dockInd != null)
                 {
@@ -204,27 +243,32 @@ namespace VacuumSurvivor.EditorTools
                     {
                         dockBg.sprite = modalSprite;
                         dockBg.type = UnityEngine.UI.Image.Type.Sliced;
+                        // Tăng mật độ pixel của sprite để các mép 9-slice
+                        // chiếm ít chỗ hơn trên khung chỉ hướng nhỏ.
                         dockBg.pixelsPerUnitMultiplier = 3.5f;
                         dockBg.color = Color.white;
                     }
                 }
 
+                // Dọn bảng vũ khí cũ trước khi thay bằng dãy ô trang bị.
                 RemoveChildIfExists(root.transform, "WeaponsPlate");
 
-                // 4. Create EquipmentBar (Top-Left below StatusPlate, 6 compact icon slots)
+                // Dựng lại sáu ô trang bị dưới bảng trạng thái để không tạo trùng khi chạy lệnh lần nữa.
                 RemoveChildIfExists(root.transform, "EquipmentBar");
                 var equipBar = BuildEquipmentBar(root.transform, equipFrame, whiteSprite, font);
 
-                // 5. Create SkillBar (Bottom-Center, 3 Ngọc Rồng Online square slots with Vertical Cooldown Fill)
+                // Ba ô giữa cạnh dưới hiển thị vòi nước, lướt và nam châm.
                 RemoveChildIfExists(root.transform, "SkillBar");
                 var glowRing = LoadSprite("Assets/Art/Interface/SlotGlowRing.png");
+                // Hàm trả về một bộ ba theo thứ tự cố định.
+                // Tách ra ngay để nối từng ô vào đúng trường trên HUD.
                 var (waterSlot, dashSlot, magnetSlot) = BuildSkillBar(root.transform, skillFrame, glowRing, whiteSprite, font);
 
-                // 6. Create Top-Right Pause HUD Button
+                // Đặt nút tạm dừng ở góc trên phải.
                 RemoveChildIfExists(root.transform, "PauseHudButton");
                 var pauseHudBtn = BuildPauseHudButton(root.transform, equipFrame, LoadSprite("Assets/Art/Interface/Icons/IconPause.png"), font, overlay);
 
-                // 7. Upgrade Pause Overlay (must stay last sibling so it renders over HUD)
+                // Đưa bảng tạm dừng về cuối danh sách con để Canvas vẽ nó đè lên HUD.
                 var pauseOverlay = root.transform.Find("Pause overlay");
                 if (pauseOverlay != null)
                 {
@@ -232,13 +276,16 @@ namespace VacuumSurvivor.EditorTools
                     UpgradePauseOverlay(pauseOverlay, overlay, modalSprite, playPlate, menuPlate, whiteSprite, font);
                 }
 
-                // Wire serialized HUD fields
+                // hudSo và ovSo cho phép sửa các trường Unity lưu trên HUD và GameplayOverlay.
+                // Tên trong FindProperty phải trùng tên trường C#, kể cả trường private có [SerializeField].
                 var hudSo = new SerializedObject(hud);
                 hudSo.FindProperty("batteryIcon").objectReferenceValue = batteryIconImg;
                 hudSo.FindProperty("waterSkillSlot").objectReferenceValue = waterSlot;
                 hudSo.FindProperty("dashSkillSlot").objectReferenceValue = dashSlot;
                 hudSo.FindProperty("magnetSkillSlot").objectReferenceValue = magnetSlot;
                 hudSo.FindProperty("equipmentBar").objectReferenceValue = equipBar;
+                // Áp dụng thay đổi từ SerializedObject vào component mà không tạo bước Undo.
+                // SaveAsPrefabAsset bên dưới mới ghi toàn bộ cây đối tượng về file prefab.
                 hudSo.ApplyModifiedPropertiesWithoutUndo();
 
                 var ovSo = new SerializedObject(overlay);
@@ -247,15 +294,19 @@ namespace VacuumSurvivor.EditorTools
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
+            // Luôn giải phóng nội dung đã mở, kể cả khi thiếu ảnh hoặc lỗi lúc gán tham chiếu.
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
         }
 
+        // Mỗi ô có khung, biểu tượng và nhãn cấp riêng. Mảng slots nối từng ô với WeaponKind tương ứng.
         static EquipmentBarView BuildEquipmentBar(Transform parent, Sprite slotFrame, Sprite whiteSprite, Font font)
         {
             var barGo = new GameObject("EquipmentBar", typeof(RectTransform), typeof(EquipmentBarView));
+            // SetParent(parent, false) dùng hệ tọa độ cục bộ của cha.
+            // Hậu tố Go chỉ GameObject, Rt chỉ RectTransform điều khiển bố cục.
             barGo.transform.SetParent(parent, false);
             var barRt = (RectTransform)barGo.transform;
             barRt.anchorMin = new Vector2(0f, 1f);
@@ -281,6 +332,8 @@ namespace VacuumSurvivor.EditorTools
             rowRt.anchoredPosition = Vector2.zero;
             rowRt.sizeDelta = new Vector2(0f, 50f);
 
+            // HorizontalLayoutGroup xếp ô từ trái sang phải, cách nhau 6 đơn vị.
+            // Giữ kích thước từng ô do code đặt, tránh tự kéo giãn cho đầy hàng.
             var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 6f;
             hlg.childAlignment = TextAnchor.MiddleLeft;
@@ -289,6 +342,8 @@ namespace VacuumSurvivor.EditorTools
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
+            // Mỗi phần tử mô tả một ô. kind để tra vũ khí khi chơi, name để đặt tên con trong Hierarchy,
+            // iconPath để nạp ảnh. Thứ tự mảng cũng là thứ tự các ô trên HUD.
             (WeaponKind kind, string name, string iconPath)[] defs =
             {
                 (WeaponKind.Suction, "Suction", "Assets/Art/Interface/UpgradeIcons/LucHutCap.png"),
@@ -301,6 +356,7 @@ namespace VacuumSurvivor.EditorTools
 
             var view = barGo.GetComponent<EquipmentBarView>();
             var so = new SerializedObject(view);
+            // Cấp đủ phần tử trong mảng slots của prefab trước khi truy cập từng chỉ số i.
             var slotsProp = so.FindProperty("slots");
             slotsProp.arraySize = defs.Length;
 
@@ -315,12 +371,15 @@ namespace VacuumSurvivor.EditorTools
                 var frameImg = tile.GetComponent<UnityEngine.UI.Image>();
                 frameImg.sprite = slotFrame;
                 frameImg.preserveAspect = true;
+                // Khung chỉ để hiển thị. Tắt raycastTarget để hình không chặn thao tác chuột trên UI phía sau.
                 frameImg.raycastTarget = false;
 
                 var iconImg = CreateIcon(tile.transform, "Icon", LoadSprite(def.iconPath),
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(0f, 2f), new Vector2(32f, 32f));
 
+                // badgeGo bật hoặc tắt cả nhãn cấp.
+                // badgeBg đổi màu nền, lvTxt chứa chữ cấp được cập nhật khi chơi.
                 var badgeGo = new GameObject("LevelBadge", typeof(RectTransform), typeof(UnityEngine.UI.Image));
                 badgeGo.transform.SetParent(tile.transform, false);
                 var badgeRt = (RectTransform)badgeGo.transform;
@@ -337,6 +396,9 @@ namespace VacuumSurvivor.EditorTools
                 var lvTxt = CreateText(badgeGo.transform, "Text", "Lv1", font, 10, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, false);
                 Stretch(lvTxt.rectTransform, Vector2.zero, Vector2.zero);
 
+                // el là một phần tử trong slots. FindPropertyRelative truy cập trường bên trong phần tử đó.
+                // enumValueIndex dùng chỉ số của WeaponKind nên
+                // cách gán này dựa vào thứ tự và giá trị của enum.
                 var el = slotsProp.GetArrayElementAtIndex(i);
                 el.FindPropertyRelative("kind").enumValueIndex = (int)def.kind;
                 el.FindPropertyRelative("frameImage").objectReferenceValue = frameImg;
@@ -350,6 +412,7 @@ namespace VacuumSurvivor.EditorTools
             return view;
         }
 
+        // Tạo riêng từng ô rồi trả về ba tham chiếu cho HUD kết nối với kỹ năng tương ứng.
         static (SkillSlotView water, SkillSlotView dash, SkillSlotView magnet) BuildSkillBar(
             Transform parent, Sprite skillFrame, Sprite equipFrame, Sprite whiteSprite, Font font)
         {
@@ -362,6 +425,7 @@ namespace VacuumSurvivor.EditorTools
             barRt.anchoredPosition = new Vector2(0f, 18f);
             barRt.sizeDelta = new Vector2(290f, 104f);
 
+            // Nhóm tự xếp ba ô quanh giữa cạnh dưới. Mỗi ô giữ kích thước riêng và cách ô kế tiếp 16 đơn vị.
             var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 16f;
             hlg.childAlignment = TextAnchor.LowerCenter;
@@ -370,6 +434,7 @@ namespace VacuumSurvivor.EditorTools
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
+            // Vòi tự bắn nên ô AUTO chỉ hiển thị. Ô lướt và hút bụi tạo thêm Button để có thể bấm trên HUD.
             var water = CreateSkillSlot(barGo.transform, "SkillSlot_Water", "Vòi xịt", "AUTO",
                 LoadSprite("Assets/Art/Interface/UpgradeIcons/VoiXit.png"), skillFrame, equipFrame, whiteSprite, font, clickable: false);
             var dash = CreateSkillSlot(barGo.transform, "SkillSlot_Dash", "Lướt", "SPACE",
@@ -380,10 +445,14 @@ namespace VacuumSurvivor.EditorTools
             return (water, dash, magnet);
         }
 
+        // goName dùng trong Hierarchy, caption là chữ dưới ô, keyLabel là gợi ý phím.
+        // clickable quyết định có tạo nút nhận bấm hay chỉ cập nhật hình ảnh.
         static SkillSlotView CreateSkillSlot(
             Transform parent, string goName, string caption, string keyLabel, Sprite iconSprite,
             Sprite skillFrame, Sprite borderSprite, Sprite whiteSprite, Font font, bool clickable)
         {
+            // holder giữ cả ô và tên bên dưới.
+            // slotGo chỉ chứa phần vuông để hiệu ứng bấm không làm thay đổi bố cục tên.
             var holder = new GameObject(goName, typeof(RectTransform));
             holder.transform.SetParent(parent, false);
             var holderRt = (RectTransform)holder.transform;
@@ -403,6 +472,8 @@ namespace VacuumSurvivor.EditorTools
             frameImg.preserveAspect = true;
             frameImg.raycastTarget = clickable;
 
+            // btn giữ null cho ô tự động.
+            // Nút tương tác nhận màu qua frameImg và phản hồi kích thước qua UIButtonFeedback.
             UnityEngine.UI.Button btn = null;
             if (clickable)
             {
@@ -412,7 +483,7 @@ namespace VacuumSurvivor.EditorTools
                 slotGo.AddComponent<UIButtonFeedback>();
             }
 
-            // Inner recessed socket clips the Vertical Cooldown Fill cleanly inside the gold/teal rim.
+            // Phần nền bên trong giới hạn lớp phủ hồi chiêu để không lấn lên viền.
             var socketGo = new GameObject("Socket", typeof(RectTransform), typeof(RectMask2D));
             socketGo.transform.SetParent(slotGo.transform, false);
             Stretch((RectTransform)socketGo.transform, new Vector2(11f, 11f), new Vector2(-11f, -11f));
@@ -421,6 +492,8 @@ namespace VacuumSurvivor.EditorTools
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Stretch(iconImg.rectTransform, new Vector2(4f, 4f), new Vector2(-4f, -4f));
 
+            // Lớp phủ nằm trên icon, ban đầu rỗng.
+            // SkillSlotView thay đổi fillAmount từ 0 đến 1 để phủ một phần chiều cao của ô tính từ đáy.
             var fillGo = new GameObject("CooldownFill", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             fillGo.transform.SetParent(socketGo.transform, false);
             Stretch((RectTransform)fillGo.transform, Vector2.zero, Vector2.zero);
@@ -436,6 +509,8 @@ namespace VacuumSurvivor.EditorTools
             var timerTxt = CreateText(socketGo.transform, "TimerText", "", font, 22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, true);
             Stretch(timerTxt.rectTransform, Vector2.zero, Vector2.zero);
 
+            // Viền sáng nằm ngoài vùng bị RectMask2D cắt.
+            // Để tắt ban đầu cho tới khi SkillSlotView cần báo trạng thái.
             var borderGo = new GameObject("ActiveBorder", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             borderGo.transform.SetParent(slotGo.transform, false);
             Stretch((RectTransform)borderGo.transform, new Vector2(-3f, -3f), new Vector2(3f, 3f));
@@ -445,7 +520,7 @@ namespace VacuumSurvivor.EditorTools
             borderImg.raycastTarget = false;
             borderImg.enabled = false;
 
-            // Key shortcut badge at bottom-right corner of the square slot
+            // Nhãn phím tắt nằm ở góc phải phía dưới của ô.
             var keyBgGo = new GameObject("KeyBadge", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             keyBgGo.transform.SetParent(slotGo.transform, false);
             var keyRt = (RectTransform)keyBgGo.transform;
@@ -466,7 +541,7 @@ namespace VacuumSurvivor.EditorTools
                 clickable ? GoldAccent : TextMuted, TextAnchor.MiddleCenter, false);
             Stretch(keyTxt.rectTransform, Vector2.zero, Vector2.zero);
 
-            // Caption beneath the square slot
+            // Tách chú thích khỏi hình để tên kỹ năng không che số giây hồi.
             var capTxt = CreateText(holder.transform, "Caption", caption, font, 13, FontStyle.Bold, TextCream, TextAnchor.MiddleCenter, true);
             var capRt = capTxt.rectTransform;
             capRt.anchorMin = new Vector2(0f, 0f);
@@ -475,6 +550,7 @@ namespace VacuumSurvivor.EditorTools
             capRt.anchoredPosition = Vector2.zero;
             capRt.sizeDelta = new Vector2(0f, 20f);
 
+            // Gán các thành phần cho SkillSlotView trước, sau đó trả view về để HUD điều khiển ô này khi chơi.
             var view = slotGo.GetComponent<SkillSlotView>();
             var so = new SerializedObject(view);
             so.FindProperty("iconImage").objectReferenceValue = iconImg;
@@ -486,6 +562,7 @@ namespace VacuumSurvivor.EditorTools
             return view;
         }
 
+        // Nút Pause trên HUD mở hoặc đóng bảng qua GameplayOverlay. Dòng chữ ESC bên dưới chỉ gợi ý phím tắt.
         static UnityEngine.UI.Button BuildPauseHudButton(
             Transform parent, Sprite frameSprite, Sprite pauseIcon, Font font, GameplayOverlay overlay)
         {
@@ -506,6 +583,8 @@ namespace VacuumSurvivor.EditorTools
             var btn = go.GetComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = bg;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            // Ghi hàm xử lý vào Button.onClick của prefab.
+            // Khi người chơi nhấn nút, Unity gọi TogglePause trên chính overlay vừa gán.
             UnityEventTools.AddVoidPersistentListener(btn.onClick, overlay.TogglePause);
 
             CreateIcon(go.transform, "Icon", pauseIcon,
@@ -523,10 +602,13 @@ namespace VacuumSurvivor.EditorTools
             return btn;
         }
 
+        // Tạo các thành phần của bảng tạm dừng và lưu tham chiếu cho GameplayOverlay.
         static void UpgradePauseOverlay(
             Transform pauseOverlay, GameplayOverlay overlay, Sprite modalSprite,
             Sprite playPlate, Sprite menuPlate, Sprite whiteSprite, Font font)
         {
+            // scrim là nền mờ sau thẻ. Giữ lại đối tượng phủ màn
+            // hình và thay phần nội dung Pause card bên trong.
             var scrim = pauseOverlay.GetComponent<UnityEngine.UI.Image>();
             if (scrim != null) scrim.color = ScrimBg;
 
@@ -548,7 +630,7 @@ namespace VacuumSurvivor.EditorTools
             cardImg.pixelsPerUnitMultiplier = 2.0f;
             cardImg.color = Color.white;
 
-            // Header with IconPause + Title
+            // Biểu tượng và tiêu đề của bảng tạm dừng.
             CreateIcon(cardGo.transform, "PauseIcon", LoadSprite("Assets/Art/Interface/Icons/IconPause.png"),
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-104f, -34f), new Vector2(34f, 34f));
 
@@ -562,12 +644,12 @@ namespace VacuumSurvivor.EditorTools
 
             CreateDivider(cardGo.transform, "Divider", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(360f, 2f), new Color(0.59f, 0.98f, 0.83f, 0.32f));
 
-            // Run summary pill
+            // Dòng tóm tắt được cập nhật khi người chơi mở bảng.
             var sumBg = CreateBox(cardGo.transform, "SummaryPill", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(376f, 36f), InsetBg);
             var sumTxt = CreateText(sumBg.transform, "Text", "Phòng khách  ·  00:00  ·  Cấp 1  ·  Pin 100%", font, 14, FontStyle.Bold, TextCream, TextAnchor.MiddleCenter, false);
             Stretch(sumTxt.rectTransform, new Vector2(10f, 0f), new Vector2(-10f, 0f));
 
-            // Volume panel
+            // Nhóm điều chỉnh âm lượng gồm biểu tượng, thanh trượt và phần trăm.
             var volBg = CreateBox(cardGo.transform, "VolumePanel", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(376f, 52f), InsetBg);
             CreateIcon(volBg.transform, "VolIcon", LoadSprite("Assets/Art/Interface/Icons/IconVolume.png"),
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(26f, 26f));
@@ -578,6 +660,8 @@ namespace VacuumSurvivor.EditorTools
             vlRt.anchoredPosition = new Vector2(48f, 0f); vlRt.sizeDelta = new Vector2(92f, 32f);
 
             var slider = CreateStyledSlider(volBg.transform, whiteSprite, new Vector2(144f, 0f), new Vector2(162f, 28f));
+            // onValueChanged truyền giá trị thực từ 0 đến 1 vào SetVolume.
+            // Lưu liên kết ngay trên Slider của prefab.
             UnityEventTools.AddPersistentListener(slider.onValueChanged, overlay.SetVolume);
 
             var volVal = CreateText(volBg.transform, "Value", "100%", font, 15, FontStyle.Bold, TextMint, TextAnchor.MiddleRight, false);
@@ -585,7 +669,7 @@ namespace VacuumSurvivor.EditorTools
             vvRt.anchorMin = new Vector2(1f, 0.5f); vvRt.anchorMax = new Vector2(1f, 0.5f); vvRt.pivot = new Vector2(1f, 0.5f);
             vvRt.anchoredPosition = new Vector2(-14f, 0f); vvRt.sizeDelta = new Vector2(54f, 30f);
 
-            // Buttons
+            // Các nút lần lượt tiếp tục, chơi lại và về menu.
             var resumeBtn = CreateIconButton(cardGo.transform, "ResumeButton", "Tiếp tục", playPlate,
                 LoadSprite("Assets/Art/Interface/Icons/IconPlay.png"), font, 21, TextDark, Color.white,
                 new Vector2(0f, -14f), new Vector2(356f, 54f), overlay.Resume, 34f);
@@ -598,6 +682,8 @@ namespace VacuumSurvivor.EditorTools
                 LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 19, TextCream, new Color(0.95f, 0.85f, 0.85f, 1f),
                 new Vector2(0f, -142f), new Vector2(356f, 50f), overlay.ReturnToMenu, 24f);
 
+            // Giữ riêng tham chiếu thẻ, nút tiếp tục, thanh âm lượng và hai nhãn.
+            // GameplayOverlay dùng chúng khi mở bảng và khi người chơi kéo thanh.
             var so = new SerializedObject(overlay);
             so.FindProperty("pauseCard").objectReferenceValue = cardRt;
             so.FindProperty("resume").objectReferenceValue = resumeBtn;
@@ -607,6 +693,7 @@ namespace VacuumSurvivor.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // Màn thắng và thua dùng chung một bộ đối tượng. EndScreen thay nội dung theo kết quả.
         static void UpgradeEndScreen()
         {
             const string path = "Assets/Prefabs/UI/EndScreen.prefab";
@@ -620,13 +707,16 @@ namespace VacuumSurvivor.EditorTools
                 var playPlate = LoadSprite("Assets/Art/Interface/PlayPlate.png");
                 var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
                 var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
+                // Nạp cả hai hình vào cùng prefab.
+                // EndScreen.Show chọn đúng hình lúc có sự kiện thắng hoặc thua.
                 var winEmblem = LoadSprite("Assets/Art/Interface/EmblemWin.png");
                 var loseEmblem = LoadSprite("Assets/Art/Interface/EmblemLose.png");
 
                 var rootPanel = root.transform.Find("Root");
                 if (rootPanel == null) throw new InvalidOperationException("Missing EndScreen/Root");
 
-                // Clear children of Root and rebuild cleanly
+                // Duyệt ngược vì DestroyImmediate làm số con giảm ngay.
+                // Xóa từ cuối giữ nguyên chỉ số của những con còn chờ xử lý.
                 for (int i = rootPanel.childCount - 1; i >= 0; i--)
                     UnityEngine.Object.DestroyImmediate(rootPanel.GetChild(i).gameObject);
 
@@ -634,6 +724,7 @@ namespace VacuumSurvivor.EditorTools
                 if (scrimImg != null) scrimImg.color = new Color(0.025f, 0.055f, 0.08f, 0.86f);
 
                 var cardGo = new GameObject("EndCard", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                // Neo và pivot đều ở giữa nên tọa độ (0, 0) của thẻ trùng tâm vùng Root.
                 cardGo.transform.SetParent(rootPanel, false);
                 var cardRt = (RectTransform)cardGo.transform;
                 cardRt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -648,11 +739,11 @@ namespace VacuumSurvivor.EditorTools
                 cardImg.pixelsPerUnitMultiplier = 2.0f;
                 cardImg.color = Color.white;
 
-                // Emblem at top center
+                // Hình kết quả đặt giữa phía trên.
                 var emblemImg = CreateIcon(cardGo.transform, "Emblem", winEmblem,
                     new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(126f, 126f));
 
-                // New Record pill (top-right inside card)
+                // Huy hiệu kỷ lục nằm trong góc phải thẻ và chỉ bật khi có điểm mới cao nhất.
                 var recordGo = CreateBox(cardGo.transform, "NewRecordBadge", whiteSprite,
                     new Vector2(1f, 1f), new Vector2(-34f, -34f), new Vector2(158f, 32f), new Color(0.88f, 0.65f, 0.16f, 0.98f));
                 var recRt = (RectTransform)recordGo.transform;
@@ -665,7 +756,7 @@ namespace VacuumSurvivor.EditorTools
                 recTxtRt.offsetMin = new Vector2(36f, 0f); recTxtRt.offsetMax = new Vector2(-8f, 0f);
                 recordGo.SetActive(false);
 
-                // Message + Subtitle + Accent bar
+                // Tách tiêu đề, lời nhắn và vạch màu để thay đổi theo kết quả.
                 var msgTxt = CreateText(cardGo.transform, "Message", "NHÀ SẠCH BONG!", font, 36, FontStyle.Bold, TextMint, TextAnchor.MiddleCenter, true);
                 var msgRt = msgTxt.rectTransform;
                 msgRt.anchorMin = new Vector2(0.5f, 1f); msgRt.anchorMax = new Vector2(0.5f, 1f); msgRt.pivot = new Vector2(0.5f, 1f);
@@ -678,7 +769,7 @@ namespace VacuumSurvivor.EditorTools
 
                 var accentImg = CreateDivider(cardGo.transform, "HeaderAccent", whiteSprite, new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(320f, 3f), TextMint);
 
-                // 2x2 Stat Cards Grid
+                // Bốn ô thống kê xếp thành hai hàng, mỗi hàng hai ô.
                 var statTime = CreateStatCard(cardGo.transform, "StatTime", "THỜI GIAN", "00:00",
                     LoadSprite("Assets/Art/Interface/Icons/IconClock.png"), whiteSprite, font, new Vector2(-142f, -246f));
                 var statKills = CreateStatCard(cardGo.transform, "StatKills", "RÁC ĐÃ DỌN", "0",
@@ -688,7 +779,7 @@ namespace VacuumSurvivor.EditorTools
                 var statLevel = CreateStatCard(cardGo.transform, "StatLevel", "CẤP ĐỘ", "Cấp 1",
                     LoadSprite("Assets/Art/Interface/Icons/IconBattery.png"), whiteSprite, font, new Vector2(142f, -318f));
 
-                // Prominent Score Banner
+                // Tổng điểm có vùng riêng để phân biệt với các số liệu của lượt chơi.
                 var scoreBox = CreateBox(cardGo.transform, "ScoreBanner", whiteSprite,
                     new Vector2(0.5f, 1f), new Vector2(0f, -392f), new Vector2(552f, 62f), new Color(0.06f, 0.17f, 0.21f, 0.96f));
                 var scoreOutline = scoreBox.AddComponent<Outline>();
@@ -708,7 +799,7 @@ namespace VacuumSurvivor.EditorTools
                 svRt.anchorMin = new Vector2(1f, 0.5f); svRt.anchorMax = new Vector2(1f, 0.5f); svRt.pivot = new Vector2(1f, 0.5f);
                 svRt.anchoredPosition = new Vector2(-20f, 0f); svRt.sizeDelta = new Vector2(260f, 44f);
 
-                // Buttons row at bottom
+                // Nhóm nút hành động ở cuối màn kết quả.
                 CreateIconButton(cardGo.transform, "PlayAgainButton", "Chơi lại", playPlate,
                     LoadSprite("Assets/Art/Interface/Icons/IconRestart.png"), font, 21, TextDark, Color.white,
                     new Vector2(-142f, -220f), new Vector2(264f, 56f), endScreen.PlayAgain, 34f);
@@ -717,6 +808,8 @@ namespace VacuumSurvivor.EditorTools
                     LoadSprite("Assets/Art/Interface/Icons/IconHome.png"), font, 19, TextCream, Color.white,
                     new Vector2(142f, -220f), new Vector2(264f, 56f), endScreen.ReturnToMenu, 22f);
 
+                // Lưu đúng đối tượng EndScreen cần điều khiển. root điều khiển cả màn, emblemImage là nơi
+                // vẽ một trong hai sprite, các trường stat nhận Text chứa giá trị thay đổi sau mỗi ván.
                 var so = new SerializedObject(endScreen);
                 so.FindProperty("root").objectReferenceValue = rootPanel.gameObject;
                 so.FindProperty("message").objectReferenceValue = msgTxt;
@@ -741,6 +834,8 @@ namespace VacuumSurvivor.EditorTools
             }
         }
 
+        // Chỉnh trực tiếp MainMenuScreen.prefab.
+        // Giữ các nút đang có và thay phần trang trí, hướng dẫn, bảng điểm.
         static void UpgradeMainMenu()
         {
             const string path = "Assets/Prefabs/UI/MainMenuScreen.prefab";
@@ -754,11 +849,11 @@ namespace VacuumSurvivor.EditorTools
                 var menuPlate = LoadSprite("Assets/Art/Interface/MenuPlate.png");
                 var whiteSprite = LoadSprite("Assets/Art/Interface/WhiteSquare.png");
 
-                // Smooth horizontal fade backdrop behind left menu column so cat/robot stays completely seamless
+                // Phủ lớp màu mờ dần phía sau cột menu để chữ dễ đọc mà hình minh họa vẫn rõ.
                 RemoveChildIfExists(root.transform, "LeftBackdrop");
                 var scrimGo = new GameObject("LeftBackdrop", typeof(RectTransform), typeof(UnityEngine.UI.Image));
                 scrimGo.transform.SetParent(root.transform, false);
-                scrimGo.transform.SetSiblingIndex(1); // directly above Background
+                scrimGo.transform.SetSiblingIndex(1);  // Vẽ ngay trên ảnh nền.
                 var sRt = (RectTransform)scrimGo.transform;
                 sRt.anchorMin = new Vector2(0f, 0f);
                 sRt.anchorMax = new Vector2(0.56f, 1f);
@@ -769,7 +864,7 @@ namespace VacuumSurvivor.EditorTools
                 sImg.color = Color.white;
                 sImg.raycastTarget = false;
 
-                // Polish Title with outline + shadow + mint accent bar
+                // Gắn viền chữ và thêm vạch nhấn dưới tiêu đề để chữ dễ đọc trên ảnh nền.
                 var titleTf = root.transform.Find("Title") as RectTransform;
                 if (titleTf != null)
                 {
@@ -790,7 +885,7 @@ namespace VacuumSurvivor.EditorTools
                     StyleText(premiseTf.GetComponent<UnityEngine.UI.Text>(), 20, FontStyle.Bold, new Color(0.76f, 0.90f, 0.87f, 1f), true);
                 }
 
-                // Add Soft 2D icons + UIButtonFeedback to the 4 main menu buttons
+                // Gắn biểu tượng và phản hồi khi bấm cho bốn nút chính.
                 DecorateMenuButton(root.transform.Find("PlayButton"), LoadSprite("Assets/Art/Interface/Icons/IconPlay.png"), 26, TextDark, new Vector2(-373f, -12f), new Vector2(392f, 64f), 38f);
                 DecorateMenuButton(root.transform.Find("InstructionsButton"), LoadSprite("Assets/Art/Interface/Icons/IconHelp.png"), 20, TextCream, new Vector2(-373f, -88f), new Vector2(392f, 52f), 28f);
                 DecorateMenuButton(root.transform.Find("HighScoresButton"), LoadSprite("Assets/Art/Interface/Icons/IconTrophy.png"), 20, TextCream, new Vector2(-373f, -150f), new Vector2(392f, 52f), 28f);
@@ -806,7 +901,7 @@ namespace VacuumSurvivor.EditorTools
                     StyleText(kbTxt, 14, FontStyle.Bold, TextMuted, true);
                 }
 
-                // Upgrade InstructionsPanel & HighScoresPanel into framed Soft 2D modals
+                // Bảng hướng dẫn và bảng điểm dùng chung kiểu khung cửa sổ.
                 var instrPanel = root.transform.Find("InstructionsPanel");
                 if (instrPanel != null)
                 {
@@ -829,6 +924,8 @@ namespace VacuumSurvivor.EditorTools
                         "Chưa có điểm nào.\nChơi một ván thử xem!",
                         modalSprite, menuPlate, whiteSprite, font, menu.CloseHighScores);
 
+                    // Bảng điểm vừa được tạo lại nên phải nối highScoreText
+                    // với Text mới để menu cập nhật dữ liệu khi mở.
                     var so = new SerializedObject(menu);
                     so.FindProperty("highScoreText").objectReferenceValue = scoreText;
                     so.ApplyModifiedPropertiesWithoutUndo();
@@ -842,6 +939,9 @@ namespace VacuumSurvivor.EditorTools
             }
         }
 
+        // btnTf trỏ tới nút có sẵn. pos và size đặt bố cục nút,
+        // iconX là khoảng cách từ mép trái đến biểu tượng.
+        // Giữ lại Button và sự kiện bấm đã gắn trên nút.
         static void DecorateMenuButton(Transform btnTf, Sprite iconSprite, int fontSize, Color textColor, Vector2 pos, Vector2 size, float iconX = 28f)
         {
             if (btnTf == null) return;
@@ -872,6 +972,8 @@ namespace VacuumSurvivor.EditorTools
             }
         }
 
+        // Dựng lại nội dung trong panel. onClose xác định hàm đóng tương ứng của menu.
+        // Trả về phần chữ bên trong để bên gọi cập nhật nội dung động như danh sách điểm cao.
         static UnityEngine.UI.Text UpgradeMenuModal(
             Transform panel, string titleText, Sprite headerIcon, string bodyText,
             Sprite modalSprite, Sprite menuPlate, Sprite whiteSprite, Font font, UnityEngine.Events.UnityAction onClose)
@@ -919,6 +1021,8 @@ namespace VacuumSurvivor.EditorTools
             return contentTxt;
         }
 
+        // caption là nhãn cố định, value là nội dung mẫu.
+        // Trả về Text của giá trị để EndScreen đổi số liệu mà vẫn giữ nguyên nhãn.
         static UnityEngine.UI.Text CreateStatCard(
             Transform parent, string name, string caption, string value, Sprite icon, Sprite whiteSprite, Font font, Vector2 pos)
         {
@@ -940,10 +1044,13 @@ namespace VacuumSurvivor.EditorTools
             return val;
         }
 
+        // Tạo nút có biểu tượng và nhãn. Các trạng thái rê chuột, nhấn và chọn có màu riêng.
         static UnityEngine.UI.Button CreateIconButton(
             Transform parent, string name, string label, Sprite bgSprite, Sprite iconSprite, Font font,
             int fontSize, Color textColor, Color bgTint, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick, float iconX = 22f)
         {
+            // bgSprite và bgTint tạo nền nút. iconSprite là ảnh con.
+            // onClick nhận hàm cần gọi khi bấm, iconX canh khoảng cách từ biểu tượng tới cạnh trái.
             var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UIButtonFeedback));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
@@ -960,11 +1067,14 @@ namespace VacuumSurvivor.EditorTools
 
             var btn = go.GetComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = bg;
+            // ColorBlock là kiểu giá trị.
+            // Sửa các màu trên bản sao rồi gán lại cho btn.colors để nút nhận thay đổi.
             var colors = btn.colors;
             colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
             colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
             colors.selectedColor = new Color(1.05f, 1.05f, 1.05f, 1f);
             btn.colors = colors;
+            // Lưu sự kiện On Click trên prefab để giữ được hành động cả khi đóng rồi mở lại scene.
             if (onClick != null) UnityEventTools.AddVoidPersistentListener(btn.onClick, onClick);
 
             CreateIcon(go.transform, "Icon", iconSprite,
@@ -976,6 +1086,8 @@ namespace VacuumSurvivor.EditorTools
             return btn;
         }
 
+        // Tách thanh âm lượng thành nền cố định, phần đã tô và tay kéo.
+        // pos tính từ neo bên trái, size quy định kích thước vùng điều khiển.
         static UnityEngine.UI.Slider CreateStyledSlider(Transform parent, Sprite whiteSprite, Vector2 pos, Vector2 size)
         {
             var go = new GameObject("Volume slider", typeof(RectTransform), typeof(UnityEngine.UI.Slider));
@@ -997,6 +1109,8 @@ namespace VacuumSurvivor.EditorTools
             bgImg.color = new Color(0.16f, 0.28f, 0.31f, 1f);
             bgImg.raycastTarget = false;
 
+            // Fill Area quy định vùng có thể tô.
+            // Slider sẽ thay đổi độ rộng của Fill nằm bên trong theo giá trị.
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(go.transform, false);
             var faRt = (RectTransform)fillArea.transform;
@@ -1011,6 +1125,8 @@ namespace VacuumSurvivor.EditorTools
             fillImg.color = TextMint;
             fillImg.raycastTarget = false;
 
+            // Handle Slide Area giới hạn hành trình của tay kéo.
+            // hRt giữ vị trí, hImg nhận hiệu ứng khi thao tác.
             var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
             handleArea.transform.SetParent(go.transform, false);
             Stretch((RectTransform)handleArea.transform, new Vector2(7f, 0f), new Vector2(-7f, 0f));
@@ -1026,6 +1142,8 @@ namespace VacuumSurvivor.EditorTools
             hOut.effectColor = OutlineDark;
             hOut.effectDistance = new Vector2(1.5f, -1.5f);
 
+            // Gán hai RectTransform để Slider tự dịch tay kéo và cập nhật vùng tô.
+            // Giá trị 1 là âm lượng tối đa trước khi GameplayOverlay nạp mức đã lưu.
             var slider = go.GetComponent<UnityEngine.UI.Slider>();
             slider.fillRect = (RectTransform)fillGo.transform;
             slider.handleRect = hRt;
@@ -1036,6 +1154,7 @@ namespace VacuumSurvivor.EditorTools
             return slider;
         }
 
+        // Hàm dùng chung để đặt khung nền theo neo, vị trí tương đối và kích thước trong Canvas.
         static GameObject CreateBox(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, Vector2 size, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -1043,6 +1162,7 @@ namespace VacuumSurvivor.EditorTools
             var rt = (RectTransform)go.transform;
             rt.anchorMin = anchor;
             rt.anchorMax = anchor;
+            // Lấy mép trên làm mốc dọc. Khi tăng chiều cao, hộp mở rộng xuống dưới từ vị trí pos.
             rt.pivot = new Vector2(anchor.x, 1f);
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
@@ -1053,6 +1173,8 @@ namespace VacuumSurvivor.EditorTools
             return go;
         }
 
+        // Vạch màu chỉ để trang trí.
+        // Trả về Image để bên gọi có thể đổi màu, ví dụ theo kết quả thắng hoặc thua.
         static UnityEngine.UI.Image CreateDivider(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, Vector2 size, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -1070,6 +1192,8 @@ namespace VacuumSurvivor.EditorTools
             return img;
         }
 
+        // anchorMin và anchorMax là hai điểm neo trong khung cha, pivot là điểm mốc trên chính hình.
+        // pos cho độ lệch từ neo đến mốc đó. size là kích thước khi hai neo trùng nhau.
         static UnityEngine.UI.Image CreateIcon(
             Transform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
         {
@@ -1083,11 +1207,14 @@ namespace VacuumSurvivor.EditorTools
             rt.sizeDelta = size;
             var img = go.GetComponent<UnityEngine.UI.Image>();
             img.sprite = sprite;
+            // Giữ đúng tỉ lệ ảnh và để đối tượng cha nhận thao tác, tránh icon che vùng bấm của Button.
             img.preserveAspect = true;
             img.raycastTarget = false;
             return img;
         }
 
+        // Tạo nhãn uGUI. align canh chữ trong khung, outline bật viền.
+        // Hàm gọi tự đặt vị trí trên rectTransform.
         static UnityEngine.UI.Text CreateText(
             Transform parent, string name, string text, Font font, int size, FontStyle style, Color color, TextAnchor align, bool outline)
         {
@@ -1100,6 +1227,7 @@ namespace VacuumSurvivor.EditorTools
             txt.fontStyle = style;
             txt.color = color;
             txt.alignment = align;
+            // Chữ dài được phép xuống dòng và vẽ vượt chiều cao, nên cần chừa đủ khoảng trống dưới nhãn.
             txt.horizontalOverflow = HorizontalWrapMode.Wrap;
             txt.verticalOverflow = VerticalWrapMode.Overflow;
             txt.raycastTarget = false;
@@ -1107,6 +1235,7 @@ namespace VacuumSurvivor.EditorTools
             return txt;
         }
 
+        // Định dạng nhãn đã có và chỉ thêm Outline khi còn thiếu để chạy lệnh nhiều lần không chồng viền.
         static void StyleText(UnityEngine.UI.Text txt, int size, FontStyle style, Color color, bool outline)
         {
             if (txt == null) return;
@@ -1116,6 +1245,7 @@ namespace VacuumSurvivor.EditorTools
             if (outline && txt.GetComponent<Outline>() == null) AddOutline(txt.gameObject);
         }
 
+        // effectDistance là độ lệch dùng để tạo viền theo hai trục. Màu sẫm giúp chữ sáng nổi trên nền.
         static void AddOutline(GameObject go)
         {
             var o = go.AddComponent<Outline>();
@@ -1123,6 +1253,8 @@ namespace VacuumSurvivor.EditorTools
             o.effectDistance = new Vector2(1.4f, -1.4f);
         }
 
+        // Kéo neo từ góc dưới trái tới góc trên phải của cha. offsetMin chỉnh mép trái và dưới,
+        // offsetMax chỉnh mép phải và trên. Ví dụ offsetMax.x = -8 chừa 8 đơn vị ở bên phải.
         static void Stretch(RectTransform rt, Vector2 offsetMin, Vector2 offsetMax)
         {
             rt.anchorMin = Vector2.zero;
@@ -1132,12 +1264,15 @@ namespace VacuumSurvivor.EditorTools
             rt.offsetMax = offsetMax;
         }
 
+        // Tìm con theo tên và xóa ngay trên bản prefab đang chỉnh trong Editor trước khi tạo phần thay thế.
         static void RemoveChildIfExists(Transform parent, string name)
         {
             var existing = parent.Find(name);
             if (existing != null) UnityEngine.Object.DestroyImmediate(existing.gameObject);
         }
 
+        // Nạp Sprite theo đường dẫn.
+        // Nếu thiếu hoặc nhập sai kiểu, báo lỗi kèm đường dẫn để xác định đúng file.
         static Sprite LoadSprite(string path)
         {
             var s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -1145,6 +1280,7 @@ namespace VacuumSurvivor.EditorTools
             return s;
         }
 
+        // Dùng font có sẵn của Unity cho các nhãn UnityEngine.UI.Text.
         static Font LoadDefaultFont()
         {
             return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
